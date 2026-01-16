@@ -1,0 +1,250 @@
+{% extends "index.html" %}
+
+{% block content %}
+<!-- Incluir navegación unificada (header + sidebar) -->
+{% include 'sidebar.html' %}
+
+<!-- Contenido principal con margen superior para compensar el header fijo -->
+<main class="bg-light" style="margin-top: 76px; min-height: calc(100vh - 76px);">
+    <div class="container-fluid p-4">
+        <!-- Breadcrumb profesional -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('auth.dashboard') }}"
+                        class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('usuario.index_usuarios') }}"
+                        class="text-decoration-none">Usuarios</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Registro</li>
+            </ol>
+        </nav>
+
+        <!-- Título -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="fw-bold text-dark mb-1">
+                    <i class="bi bi-person-plus me-2 text-success"></i>
+                    Registrar Nuevo Usuario
+                </h2>
+                <p class="text-muted mb-0">Complete la información para crear un nuevo usuario en el sistema</p>
+            </div>
+        </div>
+
+        <!-- Mostrar errores de validación -->
+        {% if errors %}
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <h6 class="alert-heading">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Errores de validación:
+            </h6>
+            <ul class="mb-0">
+                {% for error in errors %}
+                <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        <!-- Formulario de registro -->
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-success text-white py-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-person-badge me-2"></i>
+                            Información del Usuario
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <form method="POST" action="{{ url_for('usuario.create_usuario') }}" id="registroForm">
+                            <!-- Nivel de acceso -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label for="nivel_id" class="form-label fw-semibold">
+                                        <i class="bi bi-shield me-2 text-primary"></i>
+                                        Nivel de Acceso *
+                                    </label>
+                                    <select class="form-select" id="nivel_id" name="nivel_id" required>
+                                        <option value="" disabled selected>Seleccione un nivel de acceso</option>
+                                        {% for nivel in niveles %}
+                                        <option value="{{ nivel.nivel_id }}" {% if
+                                            form_data.get('nivel_id')==nivel.nivel_id|string %}selected{% endif %}>
+                                            {{ nivel.nivel_nombre }} (ID: {{ nivel.nivel_id }})
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Seleccione el nivel de permisos para este usuario
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Información personal -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="nombres" class="form-label fw-semibold">
+                                        <i class="bi bi-person me-2 text-info"></i>
+                                        Nombres *
+                                    </label>
+                                    <input type="text" class="form-control" id="nombres" name="nombres"
+                                        value="{{ form_data.get('nombres', '') }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="apellidos" class="form-label fw-semibold">
+                                        <i class="bi bi-person me-2 text-info"></i>
+                                        Apellidos *
+                                    </label>
+                                    <input type="text" class="form-control" id="apellidos" name="apellidos"
+                                        value="{{ form_data.get('apellidos', '') }}" required>
+                                </div>
+                            </div>
+
+                            <!-- Credenciales de acceso -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="username" class="form-label fw-semibold">
+                                        <i class="bi bi-at me-2 text-warning"></i>
+                                        Nombre de Usuario *
+                                    </label>
+                                    <input type="text" class="form-control" id="username" name="username"
+                                        value="{{ form_data.get('username', '') }}" required>
+                                    <div class="form-text">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Usado para iniciar sesión en el sistema
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="password" class="form-label fw-semibold">
+                                        <i class="bi bi-lock me-2 text-danger"></i>
+                                        Contraseña *
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="password" name="password"
+                                            required>
+                                        <button class="btn btn-outline-secondary" type="button"
+                                            onclick="togglePassword()">
+                                            <i class="bi bi-eye" id="toggleIcon"></i>
+                                        </button>
+                                    </div>
+                                    <div class="form-text">
+                                        <i class="bi bi-shield-check me-1"></i>
+                                        Máximo 8 caracteres: mayúsculas, minúsculas, números y símbolos
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Información de contacto -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="email" class="form-label fw-semibold">
+                                        <i class="bi bi-envelope me-2 text-primary"></i>
+                                        Email
+                                    </label>
+                                    <input type="email" class="form-control" id="email" name="email"
+                                        value="{{ form_data.get('email', '') }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="telefono" class="form-label fw-semibold">
+                                        <i class="bi bi-telephone me-2 text-info"></i>
+                                        Teléfono
+                                    </label>
+                                    <input type="text" class="form-control" id="telefono" name="telefono"
+                                        value="{{ form_data.get('telefono', '') }}">
+                                </div>
+                            </div>
+
+                            <!-- Botones de acción -->
+                            <div class="d-flex justify-content-between">
+                                <a href="{{ url_for('usuario.index_usuarios') }}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left me-2"></i>Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-success" id="submitBtn">
+                                    <i class="bi bi-person-plus me-2"></i>Crear Usuario
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Script para toggle de contraseña -->
+<script>
+    function togglePassword() {
+        const passwordField = document.getElementById('password');
+        const toggleIcon = document.getElementById('toggleIcon');
+
+        if (passwordField.type === 'password') {
+            passwordField.type = 'text';
+            toggleIcon.classList.remove('bi-eye');
+            toggleIcon.classList.add('bi-eye-slash');
+        } else {
+            passwordField.type = 'password';
+            toggleIcon.classList.remove('bi-eye-slash');
+            toggleIcon.classList.add('bi-eye');
+        }
+    }
+
+    // Validación en tiempo real de contraseña
+    document.getElementById('password').addEventListener('input', function () {
+        const password = this.value;
+        const feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback';
+
+        // Remover feedback anterior
+        const existingFeedback = this.parentNode.parentNode.querySelector('.invalid-feedback');
+        if (existingFeedback) {
+            existingFeedback.remove();
+        }
+
+        // Validaciones
+        const errors = [];
+        if (password.length > 8) errors.push('Máximo 8 caracteres');
+        if (!/[A-Z]/.test(password)) errors.push('Al menos una mayúscula');
+        if (!/[a-z]/.test(password)) errors.push('Al menos una minúscula');
+        if (!/[0-9]/.test(password)) errors.push('Al menos un número');
+        if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) errors.push('Al menos un símbolo');
+
+        if (errors.length > 0) {
+            this.classList.add('is-invalid');
+            feedback.textContent = errors.join(', ');
+            this.parentNode.parentNode.appendChild(feedback);
+        } else {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        }
+    });
+
+    // Validación del formulario antes de enviar
+    document.getElementById('registroForm').addEventListener('submit', function(e) {
+        // Deshabilitar el botón para evitar múltiples clics
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Creando usuario...';
+        
+        // Validar contraseña
+        const password = document.getElementById('password').value;
+        const errors = [];
+        
+        if (password.length > 8) errors.push('Máximo 8 caracteres');
+        if (!/[A-Z]/.test(password)) errors.push('Al menos una mayúscula');
+        if (!/[a-z]/.test(password)) errors.push('Al menos una minúscula');
+        if (!/[0-9]/.test(password)) errors.push('Al menos un número');
+        if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) errors.push('Al menos un símbolo');
+        
+        if (errors.length > 0) {
+            e.preventDefault(); // Evitar envío si hay errores
+            
+            // Mostrar alerta
+            alert('Errores en la contraseña:\n' + errors.join('\n'));
+            
+            // Rehabilitar botón
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-person-plus me-2"></i>Crear Usuario';
+        }
+    });
+</script>
+{% endblock %}

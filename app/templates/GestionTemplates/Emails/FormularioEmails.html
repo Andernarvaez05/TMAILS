@@ -1,0 +1,349 @@
+<!-- templates/GestionTemplates/Emails/FormularioEmails.html -->
+{% extends "index.html" %}
+
+{% block content %}
+<div class="d-flex vh-100">
+    {% include 'sidebar.html' %}
+
+    <div class="flex-grow-1 d-flex flex-column">
+        <main class="flex-grow-1 overflow-auto bg-light">
+            <div class="container-fluid p-4">
+                <!-- Breadcrumb -->
+                <nav aria-label="breadcrumb" class="mb-4">
+                    <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                        <li class="breadcrumb-item">
+                            <a href="{{ url_for('email.get_all_emails') }}" class="text-decoration-none">
+                                <i class="bi bi-envelope me-1"></i>Emails
+                            </a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">
+                            {{ 'Editar' if accion == 'editar' else 'Nuevo' }} Email
+                        </li>
+                    </ol>
+                </nav>
+
+                <!-- Título -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h2 class="fw-bold text-dark mb-1">
+                            <i class="bi bi-{{ 'pencil' if accion == 'editar' else 'plus' }} text-primary me-2"></i>
+                            {{ 'Editar' if accion == 'editar' else 'Nuevo' }} Diseño de Email
+                        </h2>
+                        <p class="text-muted mb-0">
+                            {{ 'Modifique los datos del email seleccionado' if accion == 'editar' else 'Complete el formulario para agregar un nuevo diseño de email' }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Formulario -->
+                <div class="row justify-content-center">
+                    <div class="col-lg-11 col-xl-10">
+                        <div class="card shadow-sm">
+                            <div
+                                class="card-header bg-{{ 'warning' if accion == 'editar' else 'success' }} text-{{ 'dark' if accion == 'editar' else 'white' }} py-3">
+                                <h5 class="mb-0 fw-semibold">
+                                    <i class="bi bi-{{ 'pencil' if accion == 'editar' else 'plus' }} me-2"></i>
+                                    {{ 'Editar Email' if accion == 'editar' else 'Agregar Nuevo Email' }}
+                                </h5>
+                            </div>
+
+                            <div class="card-body p-4">
+                                <!-- Mostrar errores de validación -->
+                                {% if errors %}
+                                <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                                    <h6 class="alert-heading mb-2">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>Se encontraron errores:
+                                    </h6>
+                                    <ul class="mb-0">
+                                        {% for error in errors %}
+                                        <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                        aria-label="Close"></button>
+                                </div>
+                                {% endif %}
+
+                                <!-- Formulario -->
+                                <form
+                                    action="{{ url_for('email.procesar_formulario_editar', email_id=email.id_emails) if accion == 'editar' else url_for('email.procesar_formulario_crear') }}"
+                                    method="POST" novalidate class="needs-validation">
+
+                                    <!-- Información del Email -->
+                                    <div class="mb-4">
+                                        <h5 class="fw-semibold mb-3 border-bottom pb-2">
+                                            <i class="bi bi-info-circle text-primary me-2"></i>Información del Email
+                                        </h5>
+                                        <div class="row g-3">
+                                            <!-- Proyecto -->
+                                            <div class="col-md-6">
+                                                <label for="proyecto_id" class="form-label fw-semibold">
+                                                    <i class="bi bi-briefcase text-primary me-2"></i>PROYECTO ID
+                                                </label>
+                                                <select class="form-select form-select-lg" id="proyecto_id" name="proyecto_id">
+                                                    <option value=""></option>
+                                                    {% for proyecto in proyectos %}
+                                                    {% if accion == 'editar' %}
+                                                        <option value="{{ proyecto.proyecto_id }}"
+                                                            {% if form_data and form_data.proyecto_id|string == proyecto.proyecto_id|string %}selected
+                                                            {% elif email and email.proyecto_id == proyecto.proyecto_id %}selected{% endif %}>
+                                                            {{ proyecto.descripcion }}
+                                                        </option>
+                                                    {% else %}
+                                                        <option value="{{ proyecto.proyecto_id }}"
+                                                            {% if form_data and form_data.proyecto_id|string == proyecto.proyecto_id|string %}selected{% endif %}>
+                                                            {{ proyecto.descripcion }}
+                                                        </option>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                </select>
+                                                <div class="form-text">
+                                                    <i class="bi bi-info-circle me-1"></i>Proyecto o campaña relacionada (opcional)
+                                                </div>
+                                            </div>
+
+                                            <!-- Concepto -->
+                                            <div class="col-md-6">
+                                                <label for="concepto" class="form-label fw-semibold">
+                                                    <i class="bi bi-card-text text-primary me-2"></i>Concepto
+                                                    <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="text" class="form-control form-control-lg" id="concepto"
+                                                    name="concepto"
+                                                    value="{{ form_data.concepto if form_data else (email.concepto if email and email.concepto is not none else '') }}"
+                                                    required maxlength="80" placeholder="Ej: Email de bienvenida">
+                                                <div class="form-text">
+                                                    <i class="bi bi-info-circle me-1"></i>Título o concepto del email (máximo 80 caracteres)
+                                                </div>
+                                            </div>
+
+                                            <!-- Cuerpo del Email con Editor HTML -->
+                                            <div class="col-md-12">
+                                                <label for="cuerpo" class="form-label fw-semibold">
+                                                    <i class="bi bi-file-text text-primary me-2"></i>Cuerpo del Email
+                                                    <span class="text-danger">*</span>
+                                                </label>
+                                                
+                                                <!-- Barra de herramientas del editor -->
+                                                <div class="border rounded-top bg-light p-2 mb-0" id="toolbar">
+                                                    <div class="btn-toolbar" role="toolbar">
+                                                        <div class="btn-group me-2 mb-2" role="group">
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('bold')" title="Negrita">
+                                                                <i class="bi bi-type-bold"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('italic')" title="Cursiva">
+                                                                <i class="bi bi-type-italic"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('underline')" title="Subrayado">
+                                                                <i class="bi bi-type-underline"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div class="btn-group me-2 mb-2" role="group">
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('insertUnorderedList')" title="Lista">
+                                                                <i class="bi bi-list-ul"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('insertOrderedList')" title="Lista numerada">
+                                                                <i class="bi bi-list-ol"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div class="btn-group me-2 mb-2" role="group">
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('justifyLeft')" title="Alinear izquierda">
+                                                                <i class="bi bi-text-left"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('justifyCenter')" title="Centrar">
+                                                                <i class="bi bi-text-center"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('justifyRight')" title="Alinear derecha">
+                                                                <i class="bi bi-text-right"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div class="btn-group me-2 mb-2" role="group">
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="insertLink()" title="Insertar enlace">
+                                                                <i class="bi bi-link-45deg"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="formatDoc('removeFormat')" title="Quitar formato">
+                                                                <i class="bi bi-eraser"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div class="btn-group mb-2" role="group">
+                                                            <select class="form-select form-select-sm" onchange="formatDoc('fontSize', this.value); this.selectedIndex=0;" title="Tamaño de fuente">
+                                                                <option selected disabled>Tamaño</option>
+                                                                <option value="1">Muy pequeño</option>
+                                                                <option value="2">Pequeño</option>
+                                                                <option value="3">Normal</option>
+                                                                <option value="4">Mediano</option>
+                                                                <option value="5">Grande</option>
+                                                                <option value="6">Muy grande</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Editor HTML -->
+                                                <div id="editor" class="border border-top-0 rounded-bottom p-3 bg-white" 
+                                                     contenteditable="true" 
+                                                     style="min-height: 400px; max-height: 600px; overflow-y: auto;">
+                                                    {{ form_data.cuerpo|safe if form_data else (email.cuerpo|safe if email and email.cuerpo is not none else '') }}
+                                                </div>
+
+                                                <!-- Campo oculto para enviar el HTML -->
+                                                <textarea id="cuerpo" name="cuerpo" class="d-none" required></textarea>
+
+                                                <div class="form-text mt-2">
+                                                    <i class="bi bi-info-circle me-1"></i>Contenido HTML del email (máximo 4000 caracteres)
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Botones de acción -->
+                                    <div class="row mt-4">
+                                        <div class="col-12">
+                                            <div class="d-flex gap-3 justify-content-end">
+                                                <a href="{{ url_for('email.get_all_emails') }}"
+                                                    class="btn btn-outline-secondary btn-lg">
+                                                    <i class="bi bi-x me-2"></i>Cancelar
+                                                </a>
+                                                <button type="button" class="btn btn-info btn-lg" onclick="previewEmail()">
+                                                    <i class="bi bi-eye me-2"></i>Vista Previa
+                                                </button>
+                                                <button type="submit"
+                                                    class="btn btn-{{ 'warning' if accion == 'editar' else 'success' }} btn-lg">
+                                                    <i
+                                                        class="bi bi-{{ 'save' if accion == 'editar' else 'plus' }} me-2"></i>
+                                                    {{ 'Actualizar' if accion == 'editar' else 'Crear' }} Email
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal de Vista Previa -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-eye me-2"></i>Vista Previa del Email
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="previewContent" class="border rounded p-3 bg-light" style="max-height: 500px; overflow-y: auto;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Función para aplicar formato al editor
+    function formatDoc(cmd, value = null) {
+        document.execCommand(cmd, false, value);
+        document.getElementById('editor').focus();
+    }
+
+    // Función para insertar enlace
+    function insertLink() {
+        const url = prompt('Ingrese la URL:', 'https://');
+        if (url && url.trim() !== '' && url !== 'https://') {
+            formatDoc('createLink', url);
+        }
+    }
+
+    // Función para vista previa
+    function previewEmail() {
+        const content = document.getElementById('editor').innerHTML;
+        document.getElementById('previewContent').innerHTML = content;
+        const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+        modal.show();
+    }
+
+    // Sincronizar el contenido del editor con el textarea oculto antes de enviar
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const editorContent = document.getElementById('editor').innerHTML;
+        document.getElementById('cuerpo').value = editorContent;
+        
+        // Validar longitud
+        if (editorContent.length > 4000) {
+            e.preventDefault();
+            alert('El contenido del email excede el límite de 4000 caracteres.');
+            return false;
+        }
+
+        // Validar que no esté vacío
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = editorContent;
+        const textContent = tempDiv.textContent || tempDiv.innerText || '';
+        
+        if (textContent.trim() === '') {
+            e.preventDefault();
+            alert('El cuerpo del email no puede estar vacío.');
+            return false;
+        }
+    });
+
+    // Validación de longitud de concepto
+    document.getElementById('concepto').addEventListener('input', function() {
+        if (this.value && this.value.length > 80) {
+            this.classList.add('is-invalid');
+        } else {
+            this.classList.remove('is-invalid');
+        }
+    });
+
+    // Contador de caracteres para el editor
+    const editor = document.getElementById('editor');
+    editor.addEventListener('input', function() {
+        const length = this.innerHTML.length;
+        if (length > 4000) {
+            this.style.borderColor = 'red';
+        } else {
+            this.style.borderColor = '';
+        }
+    });
+
+    // Validación de Bootstrap
+    const forms = document.querySelectorAll('.needs-validation');
+    Array.from(forms).forEach(form => {
+        form.addEventListener('submit', event => {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+</script>
+
+<style>
+    #editor:focus {
+        outline: none;
+        border-color: #86b7fe !important;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+
+    #editor img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    #toolbar button:active,
+    #toolbar button:focus {
+        outline: none;
+        box-shadow: none;
+    }
+</style>
+
+{% endblock %}

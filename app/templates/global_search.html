@@ -1,0 +1,159 @@
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="d-flex align-items-center gap-3" onsubmit="preserveAllFilters(event)">
+            <div class="flex-grow-1">
+                <div class="input-group">
+                    <input type="text" class="form-control" name="search"
+                        placeholder="Buscar por campos relevantes" value="{{ search_query or '' }}">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+                    {% if search_query %}
+                    <a href="javascript:void(0)" onclick="clearSearchOnly()" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i> Limpiar
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if search_message %}
+            <div class="text-muted small">
+                {{ search_message }}
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<script>
+    // Función universal para preservar todos los tipos de filtros
+    function preserveAllFilters(event) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const form = event.target;
+
+        // Obtener filtros existentes
+        const aaaammFilters = urlParams.getAll('aaaamm[]');
+        const observacionFilters = urlParams.getAll('observacion[]');
+        const impactoFilters = urlParams.getAll('impacto[]');
+        const sexoFilters = urlParams.getAll('sexo[]');
+        const aaaaFilters = urlParams.getAll('aaaa[]');
+        const anioFilters = urlParams.getAll('anio[]');
+        const codtranFilters = urlParams.getAll('codtran[]');
+
+        // Limpiar inputs previos
+        form.querySelectorAll('input[name="aaaamm[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="observacion[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="impacto[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="sexo[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="aaaa[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="anio[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="codtran[]"]').forEach(input => input.remove());
+
+        // Preservar filtros AAAAMM si existen
+        aaaammFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'aaaamm[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Preservar filtros OBSERVACION si existen
+        observacionFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'observacion[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Preservar filtros IMPACTO si existen
+        impactoFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'impacto[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Preservar filtros SEXO si existen
+        sexoFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'sexo[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Preservar filtros AAAA si existen
+        aaaaFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'aaaa[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Preservar filtros ANIO si existen
+        anioFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'anio[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Preservar filtros CODTRAN si existen
+        codtranFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'codtran[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+    }
+
+    // Función universal para limpiar búsqueda manteniendo filtros
+    function clearSearchOnly() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const newParams = new URLSearchParams();
+
+        // Preservar filtros AAAAMM
+        urlParams.getAll('aaaamm[]').forEach(value => {
+            newParams.append('aaaamm[]', value);
+        });
+
+        // Preservar filtros OBSERVACION
+        urlParams.getAll('observacion[]').forEach(value => {
+            newParams.append('observacion[]', value);
+        });
+
+        // Preservar filtros IMPACTO
+        urlParams.getAll('impacto[]').forEach(value => {
+            newParams.append('impacto[]', value);
+        });
+
+        // Preservar filtros SEXO
+        urlParams.getAll('sexo[]').forEach(value => {
+            newParams.append('sexo[]', value);
+        });
+
+        // Preservar filtros AAAA
+        urlParams.getAll('aaaa[]').forEach(value => {
+            newParams.append('aaaa[]', value);
+        });
+
+        // Preservar filtros ANIO
+        urlParams.getAll('anio[]').forEach(value => {
+            newParams.append('anio[]', value);
+        });
+
+        // Preservar filtros CODTRAN
+        urlParams.getAll('codtran[]').forEach(value => {
+            newParams.append('codtran[]', value);
+        });
+
+        const newUrl = window.location.pathname + (newParams.toString() ? '?' + newParams.toString() : '');
+        window.location.href = newUrl;
+    }
+</script>

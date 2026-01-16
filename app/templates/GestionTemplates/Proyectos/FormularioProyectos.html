@@ -1,0 +1,291 @@
+<!-- templates/AdministracionTemplates/Proyectos/FormularioProyectos.html -->
+{% extends "index.html" %}
+
+{% block content %}
+<div class="d-flex vh-100">
+    {% include 'sidebar.html' %}
+
+    <div class="flex-grow-1 d-flex flex-column">
+        <main class="flex-grow-1 overflow-auto bg-light">
+            <div class="container-fluid p-4">
+                <!-- Breadcrumb -->
+                <nav aria-label="breadcrumb" class="mb-4">
+                    <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                        <li class="breadcrumb-item">
+                            <a href="{{ url_for('proyecto.get_all_proyectos') }}" class="text-decoration-none">
+                                <i class="bi bi-briefcase me-1"></i>Proyectos
+                            </a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">
+                            {{ 'Editar' if accion == 'editar' else 'Nuevo' }} Proyecto
+                        </li>
+                    </ol>
+                </nav>
+
+                <!-- Título -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h2 class="fw-bold text-dark mb-1">
+                            <i class="bi bi-{{ 'pencil' if accion == 'editar' else 'plus' }} text-primary me-2"></i>
+                            {{ 'Editar' if accion == 'editar' else 'Nuevo' }} Proyecto (Campaña)
+                        </h2>
+                        <p class="text-muted mb-0">
+                            {{ 'Modifique los datos del proyecto seleccionado' if accion == 'editar' else 'Complete el formulario para agregar un nuevo proyecto' }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Formulario -->
+                <div class="row justify-content-center">
+                    <div class="col-lg-10 col-xl-9">
+                        <div class="card shadow-sm">
+                            <div
+                                class="card-header bg-{{ 'warning' if accion == 'editar' else 'success' }} text-{{ 'dark' if accion == 'editar' else 'white' }} py-3">
+                                <h5 class="mb-0 fw-semibold">
+                                    <i class="bi bi-{{ 'pencil' if accion == 'editar' else 'plus' }} me-2"></i>
+                                    {{ 'Editar Proyecto' if accion == 'editar' else 'Agregar Nuevo Proyecto' }}
+                                </h5>
+                            </div>
+
+                            <div class="card-body p-4">
+                                <!-- Mostrar errores de validación -->
+                                {% if errors %}
+                                <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                                    <h6 class="alert-heading mb-2">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>Se encontraron errores:
+                                    </h6>
+                                    <ul class="mb-0">
+                                        {% for error in errors %}
+                                        <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                        aria-label="Close"></button>
+                                </div>
+                                {% endif %}
+
+                                <!-- Formulario -->
+                                <form
+                                    action="{{ url_for('proyecto.procesar_formulario_editar', proyecto_id=proyecto.proyecto_id) if accion == 'editar' else url_for('proyecto.procesar_formulario_crear') }}"
+                                    method="POST" novalidate class="needs-validation">
+
+                                    <!-- Información del Proyecto -->
+                                    <div class="mb-4">
+                                        <h5 class="fw-semibold mb-3 border-bottom pb-2">
+                                            <i class="bi bi-info-circle text-primary me-2"></i>Información del Proyecto
+                                        </h5>
+                                        <div class="row g-3">
+                                            <!-- Descripción -->
+                                            <div class="col-md-12">
+                                                <label for="descripcion" class="form-label fw-semibold">
+                                                    <i class="bi bi-card-text text-primary me-2"></i>Descripción
+                                                    <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="text" class="form-control form-control-lg" id="descripcion"
+                                                    name="descripcion"
+                                                    value="{{ form_data.descripcion if form_data else (proyecto.descripcion if proyecto and proyecto.descripcion is not none else '') }}"
+                                                    required maxlength="255" placeholder="Ingrese la descripción del proyecto">
+                                                <div class="form-text">
+                                                    <i class="bi bi-info-circle me-1"></i>Descripción del proyecto (máximo 255 caracteres)
+                                                </div>
+                                            </div>
+
+                                            <!-- Estado -->
+                                            <div class="col-md-6">
+                                                <label for="estado_id" class="form-label fw-semibold">
+                                                    <i class="bi bi-info-circle text-primary me-2"></i>Estado
+                                                    <span class="text-danger">*</span>
+                                                </label>
+                                                <select class="form-select form-select-lg" id="estado_id" name="estado_id" required>
+                                                    <option value="">Seleccione un estado</option>
+                                                    {% for estado in estados %}
+                                                    {% if accion == 'editar' %}
+                                                        <!-- En edición: comparar con el estado actual del proyecto -->
+                                                        <option value="{{ estado.estado_id }}"
+                                                            {% if form_data and form_data.estado_id|string == estado.estado_id|string %}selected
+                                                            {% elif proyecto and proyecto.estado_id == estado.estado_id %}selected{% endif %}>
+                                                            {{ estado.descripcion }}
+                                                        </option>
+                                                    {% else %}
+                                                        <!-- En creación: usar form_data si hay errores de validación -->
+                                                        <option value="{{ estado.estado_id }}"
+                                                            {% if form_data and form_data.estado_id|string == estado.estado_id|string %}selected{% endif %}>
+                                                            {{ estado.descripcion }}
+                                                        </option>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                </select>
+                                                <div class="form-text">
+                                                    <i class="bi bi-info-circle me-1"></i>Estado actual del proyecto
+                                                </div>
+                                            </div>
+
+                                            <!-- Nivel -->
+                                            <div class="col-md-6">
+                                                <label for="nivel_id" class="form-label fw-semibold">
+                                                    <i class="bi bi-layers text-primary me-2"></i>Nivel
+                                                    <span class="text-danger">*</span>
+                                                </label>
+                                                <select class="form-select form-select-lg" id="nivel_id" name="nivel_id" required>
+                                                    <option value="">Seleccione un nivel</option>
+                                                    {% for nivel in niveles %}
+                                                    {% if accion == 'editar' %}
+                                                        <!-- En edición: comparar con el nivel actual del proyecto -->
+                                                        <option value="{{ nivel.nivel_id }}"
+                                                            {% if form_data and form_data.nivel_id|string == nivel.nivel_id|string %}selected
+                                                            {% elif proyecto and proyecto.nivel_id == nivel.nivel_id %}selected{% endif %}>
+                                                            {{ nivel.nivel_nombre }}
+                                                        </option>
+                                                    {% else %}
+                                                        <!-- En creación: usar form_data si hay errores de validación -->
+                                                        <option value="{{ nivel.nivel_id }}"
+                                                            {% if form_data and form_data.nivel_id|string == nivel.nivel_id|string %}selected{% endif %}>
+                                                            {{ nivel.nivel_nombre }}
+                                                        </option>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                </select>
+                                                <div class="form-text">
+                                                    <i class="bi bi-info-circle me-1"></i>Nivel del proyecto
+                                                </div>
+                                            </div>
+
+                                            <!-- Fecha Inicio -->
+                                            <div class="col-md-6">
+                                                <label for="fecha_inicio" class="form-label fw-semibold">
+                                                    <i class="bi bi-calendar text-primary me-2"></i>Fecha de Inicio
+                                                </label>
+                                                <input type="date" class="form-control form-control-lg" id="fecha_inicio"
+                                                    name="fecha_inicio"
+                                                    value="{{ form_data.fecha_inicio if form_data else (proyecto.fecha_inicio.strftime('%Y-%m-%d') if proyecto and proyecto.fecha_inicio else '') }}">
+                                                <div class="form-text">
+                                                    <i class="bi bi-info-circle me-1"></i>Fecha de inicio del proyecto
+                                                </div>
+                                            </div>
+
+                                            <!-- Fecha Fin -->
+                                            <div class="col-md-6">
+                                                <label for="fecha_fin" class="form-label fw-semibold">
+                                                    <i class="bi bi-calendar-check text-primary me-2"></i>Fecha de Fin
+                                                </label>
+                                                <input type="date" class="form-control form-control-lg" id="fecha_fin"
+                                                    name="fecha_fin"
+                                                    value="{{ form_data.fecha_fin if form_data else (proyecto.fecha_fin.strftime('%Y-%m-%d') if proyecto and proyecto.fecha_fin else '') }}">
+                                                <div class="form-text">
+                                                    <i class="bi bi-info-circle me-1"></i>Fecha de finalización del proyecto
+                                                </div>
+                                            </div>
+
+                                            <!-- URL -->
+                                            <div class="col-md-12">
+                                                <label for="url" class="form-label fw-semibold">
+                                                    <i class="bi bi-link-45deg text-primary me-2"></i>URL
+                                                </label>
+                                                <input type="text" class="form-control form-control-lg" id="url"
+                                                    name="url"
+                                                    value="{{ form_data.url if form_data else (proyecto.url if proyecto and proyecto.url is not none else '') }}"
+                                                    maxlength="250" placeholder="https://ejemplo.com/proyecto">
+                                                <div class="form-text">
+                                                    <i class="bi bi-info-circle me-1"></i>URL relacionada con el proyecto (opcional, máximo 250 caracteres)
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Botones de acción -->
+                                    <div class="row mt-4">
+                                        <div class="col-12">
+                                            <div class="d-flex gap-3 justify-content-end">
+                                                <a href="{{ url_for('proyecto.get_all_proyectos') }}"
+                                                    class="btn btn-outline-secondary btn-lg">
+                                                    <i class="bi bi-x me-2"></i>Cancelar
+                                                </a>
+                                                <button type="submit"
+                                                    class="btn btn-{{ 'warning' if accion == 'editar' else 'success' }} btn-lg">
+                                                    <i
+                                                        class="bi bi-{{ 'save' if accion == 'editar' else 'plus' }} me-2"></i>
+                                                    {{ 'Actualizar' if accion == 'editar' else 'Crear' }} Proyecto
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Validación de longitud de descripción
+        const descripcionInput = document.getElementById('descripcion');
+        if (descripcionInput) {
+            descripcionInput.addEventListener('input', function () {
+                if (this.value && this.value.length > 255) {
+                    this.classList.add('is-invalid');
+                } else {
+                    this.classList.remove('is-invalid');
+                }
+            });
+        }
+
+        // Validación de longitud de URL
+        const urlInput = document.getElementById('url');
+        if (urlInput) {
+            urlInput.addEventListener('input', function () {
+                if (this.value && this.value.length > 250) {
+                    this.classList.add('is-invalid');
+                } else {
+                    this.classList.remove('is-invalid');
+                }
+            });
+        }
+
+        // Validación de fechas
+        const fechaInicioInput = document.getElementById('fecha_inicio');
+        const fechaFinInput = document.getElementById('fecha_fin');
+
+        function validarFechas() {
+            if (fechaInicioInput.value && fechaFinInput.value) {
+                const fechaInicio = new Date(fechaInicioInput.value);
+                const fechaFin = new Date(fechaFinInput.value);
+                
+                if (fechaFin < fechaInicio) {
+                    fechaFinInput.classList.add('is-invalid');
+                    return false;
+                } else {
+                    fechaFinInput.classList.remove('is-invalid');
+                    return true;
+                }
+            }
+            return true;
+        }
+
+        if (fechaInicioInput) {
+            fechaInicioInput.addEventListener('change', validarFechas);
+        }
+
+        if (fechaFinInput) {
+            fechaFinInput.addEventListener('change', validarFechas);
+        }
+
+        // Validación de Bootstrap
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.from(forms).forEach(form => {
+            form.addEventListener('submit', event => {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+
+                form.classList.add('was-validated');
+            }, false);
+        });
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Tecservin{% endblock %}</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+
+    <!-- Bootstrap Icons LOCAL -->
+    <link href="{{ url_for('static', filename='bootstrap_icons/font/bootstrap-icons.min.css') }}" rel="stylesheet">
+
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% block content %}{% endblock %}
+
+    <!-- Bootstrap JavaScript -->
+    <script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='bootstrap/js/slidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/em_usuarios.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/em_estados.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/em_estados_envio.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/em_proyectos.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/em_emails.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/em_listas.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/em_niveles.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/SeleccionarRegistros.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

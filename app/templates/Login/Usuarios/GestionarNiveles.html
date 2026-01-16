@@ -1,0 +1,202 @@
+{% extends "index.html" %}
+
+{% block content %}
+<!-- Incluir navegación unificada (header + sidebar) -->
+{% include 'sidebar.html' %}
+
+<!-- Contenido principal con margen superior para compensar el header fijo -->
+<main class="bg-light" style="margin-top: 76px; min-height: calc(100vh - 76px);">
+    <div class="container-fluid p-4">
+        <!-- Breadcrumb profesional -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('auth.dashboard') }}"
+                        class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('usuario.index_usuarios') }}"
+                        class="text-decoration-none">Usuarios</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Niveles</li>
+            </ol>
+        </nav>
+
+        <!-- Título y acciones principales -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h2 class="fw-bold text-dark mb-1">
+                    <i class="bi bi-shield me-2 text-info"></i>
+                    Gestión de Niveles de Acceso
+                </h2>
+                <p class="text-muted mb-0">Administre los niveles de acceso del sistema SISPREV</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-success shadow-sm" data-bs-toggle="modal" 
+                            data-bs-target="#crearNivelModal">
+                        <i class="bi bi-plus-circle me-2"></i>Nuevo Nivel
+                    </button>
+                    <a href="{{ url_for('usuario.index_usuarios') }}" class="btn btn-secondary shadow-sm">
+                        <i class="bi bi-arrow-left me-2"></i>Usuarios
+                    </a>
+                    <a href="{{ url_for('usuario.gestionar_permisos') }}" class="btn btn-warning shadow-sm">
+                        <i class="bi bi-key me-2"></i>Permisos
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mensajes de estado -->
+        {% if success_message %}
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle me-2"></i>{{ success_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        {% if error_message %}
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ error_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        <!-- Tabla de niveles -->
+        {% if niveles %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-semibold text-dark">
+                        <i class="bi bi-shield me-2 text-info"></i>Lista de Niveles
+                    </h5>
+                    <span class="badge bg-info fs-6">{{ niveles|length }} nivel(es)</span>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th class="fw-semibold">
+                                    <i class="bi bi-hash me-2"></i>ID
+                                </th>
+                                <th class="fw-semibold">
+                                    <i class="bi bi-tag me-2"></i>Nombre del Nivel
+                                </th>
+                                <th class="text-center fw-semibold">
+                                    <i class="bi bi-shield-check me-2"></i>Tipo
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for nivel in niveles %}
+                            <tr class="fila-nivel border-bottom" style="cursor: pointer;"
+                                data-id="{{ nivel.nivel_id }}"
+                                data-nombre="{{ nivel.nivel_nombre or '' }}">
+                                <td class="align-middle">
+                                    <span class="badge bg-secondary fs-6 font-monospace">{{ nivel.nivel_id }}</span>
+                                </td>
+                                <td class="align-middle fw-medium">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-circle text-white me-2
+                                            {% if nivel.nivel_id == -1 %}bg-danger
+                                            {% elif nivel.nivel_id == 0 %}bg-primary
+                                            {% elif nivel.nivel_id == -2 %}bg-secondary
+                                            {% else %}bg-info{% endif %}"
+                                            style="width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem;">
+                                            <i class="bi bi-shield"></i>
+                                        </div>
+                                        {{ nivel.nivel_nombre }}
+                                    </div>
+                                </td>
+                                <td class="align-middle text-center">
+                                    {% if nivel.nivel_id == -1 %}
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-star me-1"></i>Administrador
+                                    </span>
+                                    {% elif nivel.nivel_id == 0 %}
+                                    <span class="badge bg-primary">
+                                        <i class="bi bi-person me-1"></i>Usuario
+                                    </span>
+                                    {% elif nivel.nivel_id == -2 %}
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-person-slash me-1"></i>Anónimo
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-info">
+                                        <i class="bi bi-shield-plus me-1"></i>Personalizado
+                                    </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Estado vacío -->
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <div class="mb-4">
+                    <i class="bi bi-shield text-muted" style="font-size: 4rem;"></i>
+                </div>
+                <h4 class="text-muted mb-3">No hay niveles personalizados</h4>
+                <p class="text-muted mb-4">Comience agregando el primer nivel al sistema</p>
+                <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" 
+                        data-bs-target="#crearNivelModal">
+                    <i class="bi bi-plus-circle me-2"></i>Agregar Primer Nivel
+                </button>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</main>
+
+<!-- Modal para crear nuevo nivel -->
+<div class="modal fade" id="crearNivelModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-success">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle me-2"></i>Crear Nuevo Nivel
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('usuario.create_nivel') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="nivel_nombre" class="form-label fw-semibold">
+                            <i class="bi bi-tag me-2"></i>Nombre del Nivel *
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="nivel_nombre" 
+                               name="nivel_nombre" placeholder="Ej: Supervisor, Auditor, etc." required>
+                        <small class="form-text text-muted">
+                            Ingrese un nombre descriptivo para el nuevo nivel de acceso.
+                        </small>
+                    </div>
+                    
+                    <div class="alert alert-info border-info mb-0">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-info-circle text-info me-3 mt-1"></i>
+                            <div class="text-start small">
+                                <strong>Información:</strong> Los niveles personalizados se crean con ID positivos. 
+                                Los niveles del sistema (Administrador: -1, Usuario: 0, Anónimo: -2) no pueden ser modificados.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x me-2"></i>Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-plus-circle me-2"></i>Crear Nivel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
+{% endblock %}

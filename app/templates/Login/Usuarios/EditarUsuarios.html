@@ -1,0 +1,341 @@
+{% extends "index.html" %}
+
+{% block content %}
+<!-- Incluir navegación unificada (header + sidebar) -->
+{% include 'sidebar.html' %}
+
+<!-- Contenido principal con margen superior para compensar el header fijo -->
+<main class="bg-light" style="margin-top: 76px; min-height: calc(100vh - 76px);">
+    <div class="container-fluid p-4">
+        <!-- Breadcrumb profesional -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('auth.dashboard') }}"
+                        class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('usuario.index_usuarios') }}"
+                        class="text-decoration-none">Usuarios</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Editar Usuario</li>
+            </ol>
+        </nav>
+
+        <!-- Título -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="fw-bold text-dark mb-1">
+                    <i class="bi bi-person-gear me-2 text-warning"></i>
+                    Editar Usuario: {{ usuario.nombres }} {{ usuario.apellidos }}
+                </h2>
+                <p class="text-muted mb-0">Modifique la información del usuario seleccionado</p>
+            </div>
+        </div>
+
+        <!-- Mostrar errores de validación -->
+        {% if errors %}
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <h6 class="alert-heading">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Errores de validación:
+            </h6>
+            <ul class="mb-0">
+                {% for error in errors %}
+                <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        <!-- Formulario de edición -->
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-warning text-dark py-3">
+                        <h5 class="mb-0">
+                            <i class="bi bi-person-gear me-2"></i>
+                            Información del Usuario - ID: {{ usuario.usuario_id }}
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <form method="POST"
+                            action="{{ url_for('usuario.update_usuario', usuario_id=usuario.usuario_id) }}">
+
+                            <!-- Información básica del usuario -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <div class="alert alert-info" role="alert">
+                                        <i class="bi bi-info-circle me-2"></i>
+                                        <strong>Usuario ID:</strong> {{ usuario.usuario_id }} |
+                                        <strong>Username actual:</strong> {{ usuario.username }} |
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Nivel de acceso -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label for="nivel_id" class="form-label fw-semibold">
+                                        <i class="bi bi-shield me-2 text-primary"></i>
+                                        Nivel de Acceso *
+                                    </label>
+                                    <select class="form-select" id="nivel_id" name="nivel_id" required>
+                                        {% for nivel in niveles %}
+                                        <option value="{{ nivel.nivel_id }}" {% if
+                                            form_data.get('nivel_id')==nivel.nivel_id|string %}selected {% elif not
+                                            form_data and nivel.nivel_id==usuario.nivel_id %}selected{% endif %}>
+                                            {{ nivel.nivel_nombre }} (ID: {{ nivel.nivel_id }})
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Seleccione el nivel de permisos para este usuario
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Información personal -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="nombres" class="form-label fw-semibold">
+                                        <i class="bi bi-person me-2 text-info"></i>
+                                        Nombres *
+                                    </label>
+                                    <input type="text" class="form-control" id="nombres" name="nombres"
+                                        value="{{ form_data.get('nombres', usuario.nombres) }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="apellidos" class="form-label fw-semibold">
+                                        <i class="bi bi-person me-2 text-info"></i>
+                                        Apellidos *
+                                    </label>
+                                    <input type="text" class="form-control" id="apellidos" name="apellidos"
+                                        value="{{ form_data.get('apellidos', usuario.apellidos) }}" required>
+                                </div>
+                            </div>
+
+                            <!-- Credenciales de acceso -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="username" class="form-label fw-semibold">
+                                        <i class="bi bi-at me-2 text-warning"></i>
+                                        Nombre de Usuario *
+                                    </label>
+                                    <input type="text" class="form-control" id="username" name="username"
+                                        value="{{ form_data.get('username', usuario.username) }}" required>
+                                    <div class="form-text">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Usado para iniciar sesión en el sistema
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="password" class="form-label fw-semibold">
+                                        <i class="bi bi-lock me-2 text-danger"></i>
+                                        Nueva Contraseña
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="password" name="password">
+                                        <button class="btn btn-outline-secondary" type="button"
+                                            onclick="togglePassword()">
+                                            <i class="bi bi-eye" id="toggleIcon"></i>
+                                        </button>
+                                    </div>
+                                    <div class="form-text">
+                                        <i class="bi bi-shield-check me-1"></i>
+                                        <strong>Opcional:</strong> Dejar en blanco para mantener la contraseña actual.
+                                        <br>Si cambia: Máximo 8 caracteres con mayúsculas, minúsculas, números y
+                                        símbolos.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Información de contacto -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="email" class="form-label fw-semibold">
+                                        <i class="bi bi-envelope me-2 text-primary"></i>
+                                        Email
+                                    </label>
+                                    <input type="email" class="form-control" id="email" name="email"
+                                        value="{{ form_data.get('email', usuario.email or '') }}">
+                                </div>
+    
+                            </div>
+
+                            
+
+                            <!-- Información de contacto adicional -->
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <label for="telefono" class="form-label fw-semibold">
+                                        <i class="bi bi-telephone me-2 text-info"></i>
+                                        Teléfono
+                                    </label>
+                                    <input type="text" class="form-control" id="telefono" name="telefono"
+                                        value="{{ form_data.get('telefono', usuario.telefono or '') }}">
+                                </div>
+                                
+                    
+                            </div>
+
+                            <!-- Información adicional del sistema -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <div class="card bg-light border-0">
+                                        <div class="card-body">
+                                            <h6 class="card-title text-muted">
+                                                <i class="bi bi-gear me-2"></i>
+                                                Información del Sistema
+                                            </h6>
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <small class="text-muted"><strong>ID de Usuario:</strong> {{
+                                                        usuario.usuario_id }}</small><br>
+                                                    <small class="text-muted"><strong>Username:</strong> {{
+                                                        usuario.username }}</small><br>
+                                                    <small class="text-muted"><strong>Nivel Actual:</strong> {{
+                                                        usuario.nivel_id }}</small>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label for="profile" class="form-label fw-semibold small">
+                                                        Perfil/Descripción del Sistema
+                                                    </label>
+                                                    <textarea class="form-control form-control-sm" id="description" name="description" rows="3"
+                                                        readonly>{{ 'Usuario: ' + usuario.nombres + ' ' + usuario.apellidos + ' - Sistema SISPREV' }}</textarea>
+                                                    <div class="form-text">
+                                                        <i class="bi bi-lock me-1"></i>
+                                                        Este campo es solo de lectura y se gestiona automáticamente
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Advertencias importantes -->
+                            <div class="alert alert-warning border-warning mb-4">
+                                <div class="d-flex">
+                                    <div class="me-3">
+                                        <i class="bi bi-exclamation-triangle text-warning"
+                                            style="font-size: 1.5rem;"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="alert-heading">Advertencias Importantes:</h6>
+                                        <ul class="mb-0 small">
+                                            <li><strong>Contraseña:</strong> Si no especifica una nueva contraseña, se
+                                                mantendrá la actual.</li>
+                                            <li><strong>Username:</strong> Asegúrese de que el nombre de usuario sea
+                                                único en el sistema.</li>
+                                            <li><strong>Nivel de acceso:</strong> Cambiar el nivel modificará
+                                                inmediatamente los permisos del usuario.</li>
+                                            <li><strong>Sesión activa:</strong> Los cambios pueden requerir que el
+                                                usuario vuelva a iniciar sesión.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Botones de acción -->
+                            <div class="d-flex justify-content-between">
+                                <a href="{{ url_for('usuario.index_usuarios') }}"
+                                    class="btn btn-outline-secondary btn-lg">
+                                    <i class="bi bi-arrow-left me-2"></i>Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-warning btn-lg">
+                                    <i class="bi bi-save me-2"></i>Actualizar Usuario
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Scripts para funcionalidad del formulario -->
+<script>
+    function togglePassword() {
+        const passwordField = document.getElementById('password');
+        const toggleIcon = document.getElementById('toggleIcon');
+
+        if (passwordField.type === 'password') {
+            passwordField.type = 'text';
+            toggleIcon.classList.remove('bi-eye');
+            toggleIcon.classList.add('bi-eye-slash');
+        } else {
+            passwordField.type = 'password';
+            toggleIcon.classList.remove('bi-eye-slash');
+            toggleIcon.classList.add('bi-eye');
+        }
+    }
+
+    // Validación en tiempo real de contraseña (solo si se proporciona)
+    document.getElementById('password').addEventListener('input', function () {
+        const password = this.value;
+
+        // Si no hay contraseña, no validar (es opcional en edición)
+        if (!password) {
+            this.classList.remove('is-invalid', 'is-valid');
+            // Remover feedback anterior si existe
+            const existingFeedback = this.parentNode.parentNode.querySelector('.invalid-feedback');
+            if (existingFeedback) {
+                existingFeedback.remove();
+            }
+            return;
+        }
+
+        // Crear elemento de feedback si no existe
+        let feedback = this.parentNode.parentNode.querySelector('.invalid-feedback');
+        if (!feedback) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback';
+            this.parentNode.parentNode.appendChild(feedback);
+        }
+
+        // Validaciones
+        const errors = [];
+        if (password.length > 8) errors.push('Máximo 8 caracteres');
+        if (!/[A-Z]/.test(password)) errors.push('Al menos una mayúscula');
+        if (!/[a-z]/.test(password)) errors.push('Al menos una minúscula');
+        if (!/[0-9]/.test(password)) errors.push('Al menos un número');
+        if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) errors.push('Al menos un símbolo');
+
+        if (errors.length > 0) {
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+            feedback.textContent = errors.join(', ');
+        } else {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+            feedback.textContent = '✓ Contraseña válida';
+            feedback.className = 'valid-feedback';
+        }
+    });
+
+    // Confirmación antes de enviar el formulario
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const passwordField = document.getElementById('password');
+        const usernameField = document.getElementById('username');
+
+        let confirmMessage = '¿Está seguro de que desea actualizar este usuario?';
+
+        if (passwordField.value) {
+            confirmMessage += '\n\n⚠️ NOTA: Se cambiará la contraseña del usuario.';
+        }
+
+        if (usernameField.value !== '{{ usuario.username }}') {
+            confirmMessage += '\n\n⚠️ NOTA: Se cambiará el nombre de usuario.';
+        }
+
+        if (!confirm(confirmMessage)) {
+            e.preventDefault();
+        }
+    });
+
+    // Auto-focus en el primer campo
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('nombres').focus();
+    });
+</script>
+{% endblock %}

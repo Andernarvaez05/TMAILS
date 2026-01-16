@@ -1,0 +1,373 @@
+<!-- templates/GestionTemplates/Listas/FormularioListas.html -->
+{% extends "index.html" %}
+
+{% block content %}
+<div class="d-flex vh-100">
+    {% include 'sidebar.html' %}
+
+    <div class="flex-grow-1 d-flex flex-column">
+        <main class="flex-grow-1 overflow-auto bg-light">
+            <div class="container-fluid p-4">
+                <!-- Breadcrumb -->
+                <nav aria-label="breadcrumb" class="mb-4">
+                    <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                        <li class="breadcrumb-item">
+                            <a href="{{ url_for('lista.get_all_listas') }}" class="text-decoration-none">
+                                <i class="bi bi-list-ul me-1"></i>Listas
+                            </a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">
+                            {{ 'Editar' if accion == 'editar' else 'Nuevo' }} Registro
+                        </li>
+                    </ol>
+                </nav>
+
+                <!-- Título -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h2 class="fw-bold text-dark mb-1">
+                            <i class="bi bi-{{ 'pencil' if accion == 'editar' else 'plus' }} text-primary me-2"></i>
+                            {{ 'Editar' if accion == 'editar' else 'Nuevo' }} Registro de Envío
+                        </h2>
+                        <p class="text-muted mb-0">
+                            {{ 'Modifique los datos del registro seleccionado' if accion == 'editar' else 'Complete el formulario para agregar un nuevo registro' }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Formulario -->
+                <div class="row justify-content-center">
+                    <div class="col-lg-12 col-xl-10">
+                        <div class="card shadow-sm">
+                            <div
+                                class="card-header bg-{{ 'warning' if accion == 'editar' else 'success' }} text-{{ 'dark' if accion == 'editar' else 'white' }} py-3">
+                                <h5 class="mb-0 fw-semibold">
+                                    <i class="bi bi-{{ 'pencil' if accion == 'editar' else 'plus' }} me-2"></i>
+                                    {{ 'Editar Registro' if accion == 'editar' else 'Agregar Nuevo Registro' }}
+                                </h5>
+                            </div>
+
+                            <div class="card-body p-4">
+                                <!-- Mostrar errores de validación -->
+                                {% if errors %}
+                                <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                                    <h6 class="alert-heading mb-2">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>Se encontraron errores:
+                                    </h6>
+                                    <ul class="mb-0">
+                                        {% for error in errors %}
+                                        <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                        aria-label="Close"></button>
+                                </div>
+                                {% endif %}
+
+                                <!-- Formulario -->
+                                <form
+                                    action="{{ url_for('lista.procesar_formulario_editar', lista_id=lista.lista_id) if accion == 'editar' else url_for('lista.procesar_formulario_crear') }}"
+                                    method="POST" novalidate class="needs-validation">
+
+                                    <div class="row">
+                                        <!-- Columna 1: Información Básica -->
+                                        <div class="col-md-6">
+                                            <h5 class="fw-semibold mb-3 border-bottom pb-2">
+                                                <i class="bi bi-info-circle text-primary me-2"></i>Información Básica
+                                            </h5>
+                                            
+                                            <!-- Correo Destinatario (Obligatorio) -->
+                                            <div class="mb-3">
+                                                <label for="correo_destinatario" class="form-label fw-semibold">
+                                                    <i class="bi bi-envelope text-primary me-2"></i>Correo Destinatario
+                                                    <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="email" class="form-control" id="correo_destinatario"
+                                                    name="correo_destinatario" required
+                                                    value="{{ form_data.correo_destinatario if form_data else (lista.correo_destinatario if lista and lista.correo_destinatario is not none else '') }}"
+                                                    maxlength="200" placeholder="ejemplo@dominio.com">
+                                                <div class="form-text">
+                                                    Correo electrónico del destinatario
+                                                </div>
+                                            </div>
+
+                                            <!-- Nombre Destinatario -->
+                                            <div class="mb-3">
+                                                <label for="nombre_destinatario" class="form-label fw-semibold">
+                                                    <i class="bi bi-person text-primary me-2"></i>Nombre Destinatario
+                                                </label>
+                                                <input type="text" class="form-control" id="nombre_destinatario"
+                                                    name="nombre_destinatario"
+                                                    value="{{ form_data.nombre_destinatario if form_data else (lista.nombre_destinatario if lista and lista.nombre_destinatario is not none else '') }}"
+                                                    maxlength="200" placeholder="Nombre completo">
+                                            </div>
+
+                                            <!-- Proyecto -->
+                                            <div class="mb-3">
+                                                <label for="proyecto_id" class="form-label fw-semibold">
+                                                    <i class="bi bi-briefcase text-primary me-2"></i>Proyecto
+                                                </label>
+                                                <select class="form-select" id="proyecto_id" name="proyecto_id">
+                                                    <option value="">Seleccione un proyecto</option>
+                                                    {% for proyecto in proyectos %}
+                                                    <option value="{{ proyecto.proyecto_id }}"
+                                                        {% if accion == 'editar' and lista and lista.proyecto_id == proyecto.proyecto_id %}selected
+                                                        {% elif form_data and form_data.proyecto_id == proyecto.proyecto_id|string %}selected{% endif %}>
+                                                        {{ proyecto.descripcion }} ({{ proyecto.proyecto_id }})
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+
+                                            <!-- Estado Envío -->
+                                            <div class="mb-3">
+                                                <label for="estado_envio_id" class="form-label fw-semibold">
+                                                    <i class="bi bi-info-circle text-primary me-2"></i>Estado Envío
+                                                </label>
+                                                <select class="form-select" id="estado_envio_id" name="estado_envio_id">
+                                                    <option value="">Seleccione un estado</option>
+                                                    {% for estado in estados_envio %}
+                                                    <option value="{{ estado.estado_envio_id }}"
+                                                        {% if accion == 'editar' and lista and lista.estado_envio_id == estado.estado_envio_id %}selected
+                                                        {% elif form_data and form_data.estado_envio_id == estado.estado_envio_id|string %}selected{% endif %}>
+                                                        {{ estado.descripcion }}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+
+                                            <!-- Respuesta -->
+                                            <div class="mb-3">
+                                                <label for="respuesta" class="form-label fw-semibold">
+                                                    <i class="bi bi-chat-text text-primary me-2"></i>Respuesta
+                                                </label>
+                                                <input type="text" class="form-control" id="respuesta"
+                                                    name="respuesta"
+                                                    value="{{ form_data.respuesta if form_data else (lista.respuesta if lista and lista.respuesta is not none else '') }}"
+                                                    maxlength="230" placeholder="Respuesta recibida">
+                                            </div>
+                                        </div>
+
+                                        <!-- Columna 2: Información Técnica y Fechas -->
+                                        <div class="col-md-6">
+                                            <h5 class="fw-semibold mb-3 border-bottom pb-2">
+                                                <i class="bi bi-calendar text-primary me-2"></i>Fechas
+                                            </h5>
+                                            
+                                            <!-- Fecha Envío -->
+                                            <div class="mb-3">
+                                                <label for="fecha_envio" class="form-label fw-semibold">
+                                                    <i class="bi bi-calendar-event text-primary me-2"></i>Fecha Envío
+                                                </label>
+                                                <input type="datetime-local" class="form-control" id="fecha_envio"
+                                                    name="fecha_envio"
+                                                    value="{{ form_data.fecha_envio if form_data else (lista.fecha_envio.strftime('%Y-%m-%dT%H:%M') if lista and lista.fecha_envio else '') }}">
+                                            </div>
+
+                                            <!-- Fecha Apertura -->
+                                            <div class="mb-3">
+                                                <label for="fecha_apertura" class="form-label fw-semibold">
+                                                    <i class="bi bi-calendar-check text-primary me-2"></i>Fecha Apertura
+                                                </label>
+                                                <input type="datetime-local" class="form-control" id="fecha_apertura"
+                                                    name="fecha_apertura"
+                                                    value="{{ form_data.fecha_apertura if form_data else (lista.fecha_apertura.strftime('%Y-%m-%dT%H:%M') if lista and lista.fecha_apertura else '') }}">
+                                            </div>
+
+                                            <!-- Fecha Aceptación -->
+                                            <div class="mb-3">
+                                                <label for="fecha_aceptacion" class="form-label fw-semibold">
+                                                    <i class="bi bi-calendar-plus text-primary me-2"></i>Fecha Aceptación
+                                                </label>
+                                                <input type="datetime-local" class="form-control" id="fecha_aceptacion"
+                                                    name="fecha_aceptacion"
+                                                    value="{{ form_data.fecha_aceptacion if form_data else (lista.fecha_aceptacion.strftime('%Y-%m-%dT%H:%M') if lista and lista.fecha_aceptacion else '') }}">
+                                            </div>
+
+                                            <h5 class="fw-semibold mb-3 mt-4 border-bottom pb-2">
+                                                <i class="bi bi-pc text-primary me-2"></i>Información Técnica
+                                            </h5>
+
+                                            <!-- IP Envío -->
+                                            <div class="mb-3">
+                                                <label for="ip_envio" class="form-label fw-semibold">
+                                                    <i class="bi bi-globe text-primary me-2"></i>IP Envío
+                                                </label>
+                                                <input type="text" class="form-control" id="ip_envio"
+                                                    name="ip_envio"
+                                                    value="{{ form_data.ip_envio if form_data else (lista.ip_envio if lista and lista.ip_envio is not none else '') }}"
+                                                    maxlength="20" placeholder="192.168.1.1">
+                                            </div>
+
+                                            <!-- Email Envío -->
+                                            <div class="mb-3">
+                                                <label for="email_envio" class="form-label fw-semibold">
+                                                    <i class="bi bi-envelope-at text-primary me-2"></i>Email Envío
+                                                </label>
+                                                <input type="email" class="form-control" id="email_envio"
+                                                    name="email_envio"
+                                                    value="{{ form_data.email_envio if form_data else (lista.email_envio if lista and lista.email_envio is not none else '') }}"
+                                                    maxlength="200" placeholder="remitente@dominio.com">
+                                            </div>
+
+                                            <!-- Sistema Operativo -->
+                                            <div class="mb-3">
+                                                <label for="os" class="form-label fw-semibold">
+                                                    <i class="bi bi-windows text-primary me-2"></i>Sistema Operativo
+                                                </label>
+                                                <input type="text" class="form-control" id="os"
+                                                    name="os"
+                                                    value="{{ form_data.os if form_data else (lista.os if lista and lista.os is not none else '') }}"
+                                                    maxlength="130" placeholder="Windows 10, Linux, macOS">
+                                            </div>
+
+                                            <!-- Navegador -->
+                                            <div class="mb-3">
+                                                <label for="browser" class="form-label fw-semibold">
+                                                    <i class="bi bi-browser-chrome text-primary me-2"></i>Navegador
+                                                </label>
+                                                <input type="text" class="form-control" id="browser"
+                                                    name="browser"
+                                                    value="{{ form_data.browser if form_data else (lista.browser if lista and lista.browser is not none else '') }}"
+                                                    maxlength="130" placeholder="Chrome, Firefox, Safari">
+                                            </div>
+                                        </div>
+
+                                        <!-- Columna 3: Información Adicional -->
+                                        <div class="col-md-12 mt-4">
+                                            <h5 class="fw-semibold mb-3 border-bottom pb-2">
+                                                <i class="bi bi-link text-primary me-2"></i>Información Adicional
+                                            </h5>
+                                            
+                                            <div class="row">
+                                                <!-- URL Formulario -->
+                                                <div class="col-md-6 mb-3">
+                                                    <label for="url_formulario" class="form-label fw-semibold">
+                                                        <i class="bi bi-link-45deg text-primary me-2"></i>URL Formulario
+                                                    </label>
+                                                    <input type="url" class="form-control" id="url_formulario"
+                                                        name="url_formulario"
+                                                        value="{{ form_data.url_formulario if form_data else (lista.url_formulario if lista and lista.url_formulario is not none else '') }}"
+                                                        maxlength="200" placeholder="https://ejemplo.com/formulario">
+                                                </div>
+
+                                                <!-- Identificación -->
+                                                <div class="col-md-6 mb-3">
+                                                    <label for="identificacion" class="form-label fw-semibold">
+                                                        <i class="bi bi-card-text text-primary me-2"></i>Identificación
+                                                    </label>
+                                                    <input type="text" class="form-control" id="identificacion"
+                                                        name="identificacion"
+                                                        value="{{ form_data.identificacion if form_data else (lista.identificacion if lista and lista.identificacion is not none else '') }}"
+                                                        maxlength="13" placeholder="1234567890123">
+                                                </div>
+
+                                                <!-- IP -->
+                                                <div class="col-md-6 mb-3">
+                                                    <label for="ip" class="form-label fw-semibold">
+                                                        <i class="bi bi-globe-americas text-primary me-2"></i>IP
+                                                    </label>
+                                                    <input type="text" class="form-control" id="ip"
+                                                        name="ip"
+                                                        value="{{ form_data.ip if form_data else (lista.ip if lista and lista.ip is not none else '') }}"
+                                                        maxlength="30" placeholder="192.168.1.100">
+                                                </div>
+
+                                                <!-- Fecha Anterior -->
+                                                <div class="col-md-6 mb-3">
+                                                    <label for="fecha_anterior" class="form-label fw-semibold">
+                                                        <i class="bi bi-calendar-x text-primary me-2"></i>Fecha Anterior
+                                                    </label>
+                                                    <input type="datetime-local" class="form-control" id="fecha_anterior"
+                                                        name="fecha_anterior"
+                                                        value="{{ form_data.fecha_anterior if form_data else (lista.fecha_anterior.strftime('%Y-%m-%dT%H:%M') if lista and lista.fecha_anterior else '') }}">
+                                                </div>
+
+                                                <!-- Correo CC -->
+                                                <div class="col-md-12 mb-3">
+                                                    <label for="correo_cc" class="form-label fw-semibold">
+                                                        <i class="bi bi-envelope-plus text-primary me-2"></i>Correo CC
+                                                    </label>
+                                                    <input type="text" class="form-control" id="correo_cc"
+                                                        name="correo_cc"
+                                                        value="{{ form_data.correo_cc if form_data else (lista.correo_cc if lista and lista.correo_cc is not none else '') }}"
+                                                        maxlength="200" placeholder="cc1@dominio.com, cc2@dominio.com">
+                                                    <div class="form-text">
+                                                        Separar múltiples correos con coma
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Botones de acción -->
+                                    <div class="row mt-4">
+                                        <div class="col-12">
+                                            <div class="d-flex gap-3 justify-content-end">
+                                                <a href="{{ url_for('lista.get_all_listas') }}"
+                                                    class="btn btn-outline-secondary btn-lg">
+                                                    <i class="bi bi-x me-2"></i>Cancelar
+                                                </a>
+                                                <button type="submit"
+                                                    class="btn btn-{{ 'warning' if accion == 'editar' else 'success' }} btn-lg">
+                                                    <i
+                                                        class="bi bi-{{ 'save' if accion == 'editar' else 'plus' }} me-2"></i>
+                                                    {{ 'Actualizar' if accion == 'editar' else 'Crear' }} Registro
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Validación de Bootstrap
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.from(forms).forEach(form => {
+            form.addEventListener('submit', event => {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+
+        // Validación de longitud de campos
+        const campos = [
+            { id: 'correo_destinatario', max: 200 },
+            { id: 'nombre_destinatario', max: 200 },
+            { id: 'respuesta', max: 230 },
+            { id: 'ip_envio', max: 20 },
+            { id: 'email_envio', max: 200 },
+            { id: 'os', max: 130 },
+            { id: 'browser', max: 130 },
+            { id: 'url_formulario', max: 200 },
+            { id: 'identificacion', max: 13 },
+            { id: 'ip', max: 30 },
+            { id: 'correo_cc', max: 200 }
+        ];
+
+        campos.forEach(campo => {
+            const input = document.getElementById(campo.id);
+            if (input) {
+                input.addEventListener('input', function () {
+                    if (this.value && this.value.length > campo.max) {
+                        this.classList.add('is-invalid');
+                    } else {
+                        this.classList.remove('is-invalid');
+                    }
+                });
+            }
+        });
+    });
+</script>
+{% endblock %}

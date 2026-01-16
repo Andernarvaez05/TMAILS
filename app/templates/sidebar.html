@@ -1,0 +1,231 @@
+<header class="bg-primary text-white shadow-sm px-4 py-3 position-fixed w-100 top-0" style="z-index: 1040;">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <button class="btn btn-outline-light btn-sm me-3" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#sidebar" aria-controls="sidebar">
+                <i class="bi bi-list"></i>
+            </button>
+            <h4 class="mb-0 fw-bold">SISPREV TMAILS</h4>
+        </div>        
+    </div>
+</header>
+
+<div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel"
+    data-bs-backdrop="true" data-bs-scroll="false" style="width: 280px;">
+
+    <div class="offcanvas-header border-bottom border-secondary py-3">
+        <div class="d-flex align-items-center me-3">
+            <img src="{{ url_for('static', filename='img/ads.jpg') }}" class="img-fluid me-3" style="max-height: 40px;"
+                alt="Logo SISPREV">
+            <div>
+                <h6 class="offcanvas-title text-white mb-0" id="sidebarLabel">SISPREV</h6>
+                <small class="text-light opacity-75">Sistema Tmails</small>
+            </div>
+        </div>
+        <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="offcanvas" aria-label="Close">
+            <i class="bi bi-x"></i>
+        </button>
+    </div>
+
+    <div class="offcanvas-body p-0">
+        <nav class="navbar-nav">
+            <div class="nav-item">
+                <div class="accordion accordion-flush" id="sidebarAccordion">
+                    
+                    <!-- GESTIÓN DE USUARIOS (NUEVO) -->
+                    <div class="accordion-item bg-dark border-0">
+                        <h2 class="accordion-header" id="headingGestionUsuarios">
+                            <button class="accordion-button collapsed bg-dark text-white border-0 py-3 px-4 shadow-none"
+                                type="button" data-bs-toggle="collapse" data-bs-target="#collapseGestionUsuarios"
+                                aria-expanded="false" aria-controls="collapseGestionUsuarios"
+                                style="box-shadow: none !important;">
+                                <i class="bi bi-person-gear me-3 text-primary"></i>
+                                <span class="fw-semibold">Gestión de Usuarios</span>
+                            </button>
+                        </h2>
+                        <div id="collapseGestionUsuarios" class="accordion-collapse collapse"
+                            aria-labelledby="headingGestionUsuarios" data-bs-parent="#sidebarAccordion">
+
+                            <div class="accordion-body px-0 py-2" style="background-color: rgba(108, 117, 125, 0.25);">
+                                <ul class="nav nav-pills flex-column">
+                                    
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('usuario.gestionar_niveles') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            style="transition: background-color 0.15s ease-in-out;"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-person-badge me-3 text-info"></i>Perfil de Usuario
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('usuario.index_usuarios') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-people me-3 text-info"></i>Usuarios
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('usuario.gestionar_permisos') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-shield-check me-3 text-danger"></i>Gestión de Permisos
+                                        </a>
+                                    </li>
+
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ADMINISTRACION (MODIFICADO - Sin elementos de usuarios) -->
+                    <div class="accordion-item bg-dark border-0">
+                        <h2 class="accordion-header" id="headingAdministracion">
+                            <button class="accordion-button collapsed bg-dark text-white border-0 py-3 px-4 shadow-none"
+                                type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdministracion"
+                                aria-expanded="false" aria-controls="collapseAdministracion"
+                                style="box-shadow: none !important;">
+                                <i class="bi bi-sliders me-3 text-primary"></i>
+                                <span class="fw-semibold">Administración</span>
+                            </button>
+                        </h2>
+                        <div id="collapseAdministracion" class="accordion-collapse collapse"
+                            aria-labelledby="headingAdministracion" data-bs-parent="#sidebarAccordion">
+
+                            <div class="accordion-body px-0 py-2" style="background-color: rgba(108, 117, 125, 0.25);">
+                                <ul class="nav nav-pills flex-column">
+
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('estado.get_all_estados') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-check-circle me-3 text-success"></i>Estado
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('estado_envio.get_all_estados_envio') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-truck me-3 text-warning"></i>Estados de Envío
+                                        </a>
+                                    </li>
+
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GESTION (MODIFICADO - Sin Gestión de Permisos) -->
+                    <div class="accordion-item bg-dark border-0">
+                        <h2 class="accordion-header" id="headingGestion">
+                            <button class="accordion-button collapsed bg-dark text-white border-0 py-3 px-4 shadow-none"
+                                type="button" data-bs-toggle="collapse" data-bs-target="#collapseGestion"
+                                aria-expanded="false" aria-controls="collapseGestion"
+                                style="box-shadow: none !important;">
+                                <i class="bi bi-kanban me-3 text-primary"></i>
+                                <span class="fw-semibold">Gestión</span>
+                            </button>
+                        </h2>
+
+                        <div id="collapseGestion" class="accordion-collapse collapse"
+                            aria-labelledby="headingGestion" data-bs-parent="#sidebarAccordion">
+
+                            <div class="accordion-body px-0 py-2" style="background-color: rgba(108, 117, 125, 0.25);">
+                                <ul class="nav nav-pills flex-column">
+                                    
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('proyecto.get_all_proyectos') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            style="transition: background-color 0.15s ease-in-out;"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-megaphone me-3 text-warning"></i>Campaña
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('email.get_all_emails') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-envelope me-3 text-primary"></i>Diseño Emails
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('lista.get_all_listas') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-list-check me-3 text-success"></i>Gestión de Listas
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('seleccionar_registros.get_all_registros') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-funnel me-3 text-info"></i>Seleccionar Registros
+                                        </a>
+                                    </li>
+
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REPORTES -->
+                    <div class="accordion-item bg-dark border-0">
+                        <h2 class="accordion-header" id="headingReportes">
+                            <button class="accordion-button collapsed bg-dark text-white border-0 py-3 px-4 shadow-none"
+                                type="button" data-bs-toggle="collapse" data-bs-target="#collapseReportes"
+                                aria-expanded="false" aria-controls="collapseReportes"
+                                style="box-shadow: none !important;">
+                                <i class="bi bi-file-earmark-bar-graph me-3 text-primary"></i>
+                                <span class="fw-semibold">Reportes</span>
+                            </button>
+                        </h2>
+
+                        <div id="collapseReportes" class="accordion-collapse collapse"
+                            aria-labelledby="headingReportes" data-bs-parent="#sidebarAccordion">
+
+                            <div class="accordion-body px-0 py-2"
+                                style="background-color: rgba(108, 117, 125, 0.25);">
+                                <ul class="nav nav-pills flex-column">
+
+                                    <li class="nav-item">
+                                        <a href="{{ url_for('cliente_email_mal.get_all_clientes_email_mal') }}"
+                                            class="nav-link text-white py-2 px-4 border-0 rounded-0"
+                                            onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+                                            onmouseout="this.style.backgroundColor='transparent'">
+                                            <i class="bi bi-exclamation-triangle me-3 text-danger"></i>
+                                            Reporte Errores en Correos
+                                        </a>
+                                    </li>
+
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </nav>
+    </div>
+
+    <div class="border-top border-secondary p-3 mt-auto">
+        <div class="text-center">
+            <small class="text-light opacity-75">
+                <i class="bi bi-shield me-2"></i>
+                TMAILS
+            </small>
+
+            {% if g.current_user %}
+            <div class="mt-2">
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>

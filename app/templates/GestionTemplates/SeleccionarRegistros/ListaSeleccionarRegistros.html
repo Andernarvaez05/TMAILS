@@ -1,0 +1,382 @@
+{% extends "index.html" %}
+
+{% from 'Componentes/pagination_macro.html' import render_pagination %}
+
+{% block content %}
+<style>
+    .swal-wide {
+        width: 600px !important;
+    }
+</style>
+<!-- Incluir navegación unificada -->
+{% include 'sidebar.html' %}
+
+<!-- Datos para JavaScript (ocultos) -->
+<div id="sortData" 
+     data-sort-by="{{ sort_by }}" 
+     data-sort-order="{{ sort_order }}" 
+     style="display: none;"></div>
+
+<!-- Contenido principal -->
+<main class="bg-light" style="margin-top: 76px; min-height: calc(100vh - 76px);">
+    <div class="container-fluid p-4">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                <li class="breadcrumb-item"><a href="#" class="text-decoration-none">Gestión</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Clientes Emails</li>
+            </ol>
+        </nav>
+
+        <!-- Título -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <h2 class="fw-bold text-dark mb-1">
+                    <i class="bi bi-funnel me-2 text-info"></i>
+                    Seleccionar Registros
+                </h2>
+                <p class="text-muted mb-0">Seleccione y administre los registros de clientes</p>
+            </div>
+        </div>
+
+        <!-- Mensajes de estado -->
+        {% if success_message %}
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle me-2"></i>{{ success_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        {% if error_message %}
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ error_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        <!-- Barra de búsqueda y filtro -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('seleccionar_registros.get_all_registros') }}" class="row g-3">
+                    <div class="col-md-6">
+                        <label for="search" class="form-label fw-semibold">
+                            <i class="bi bi-search text-primary me-2"></i>Búsqueda
+                        </label>
+                        <input type="text" class="form-control" id="search" name="search"
+                            value="{{ search_query or '' }}"
+                            placeholder="Buscar por identificación, nombre, correo, teléfono...">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="tipo_cliente" class="form-label fw-semibold">
+                            <i class="bi bi-filter text-primary me-2"></i>Tipo Cliente
+                        </label>
+                        <select class="form-select" id="tipo_cliente" name="tipo_cliente">
+                            <option value="">Todos</option>
+                            <option value="SI" {% if tipo_cliente_filter=='SI' %}selected{% endif %}>SI</option>
+                            <option value="NO" {% if tipo_cliente_filter=='NO' %}selected{% endif %}>NO</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search me-2"></i>Buscar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Contador de selección -->
+        <div class="alert alert-info mb-3" id="selectionCounter">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span id="selectedCount">0</span> registro(s) seleccionado(s)
+            <button type="button" class="btn btn-sm btn-outline-danger ms-3" id="btnClearSelection">
+                <i class="bi bi-x-circle me-1"></i>Limpiar selección
+            </button>
+        </div>
+
+        <!-- Tabla de registros -->
+        {% if registros %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="mb-0 fw-semibold text-dark">
+                            <i class="bi bi-funnel me-2 text-info"></i>Lista de Clientes
+                        </h5>
+                        <!-- Botón Enviar -->
+                        <button type="button" class="btn btn-success" id="btnEnviarRegistros">
+                            <i class="bi bi-send me-2"></i>Enviar
+                        </button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        {% if pagination %}
+                        <span class="badge bg-primary fs-6">
+                            Página {{ pagination.page }} de {{ pagination.pages }}
+                            ({{ pagination.total }} total)
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th class="text-center text-nowrap">
+                                    <input type="checkbox" id="checkAll" class="form-check-input">
+                                </th>
+                                <th class="sortable text-nowrap" data-column="identificacion">
+                                    <i class="bi bi-card-text me-1"></i>Identificación
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="nombre">
+                                    <div class="d-inline-block" style="width: 200px;">
+                                    <i class="bi bi-person me-1"></i>Nombre
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </div>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="apellido">
+                                    <div class="d-inline-block" style="width: 200px;">
+                                    <i class="bi bi-person-badge me-1"></i>Apellido
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </div>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="telefono">
+                                    <i class="bi bi-telephone me-1"></i>Teléfono
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="correo1">
+                                    <i class="bi bi-envelope me-1"></i>Correo 1
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="correo2">
+                                    <i class="bi bi-envelope-plus me-1"></i>Correo 2
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="direccion">
+                                    <div class="d-inline-block" style="width: 300px;">
+                                        <i class="bi bi-geo-alt me-1"></i>Dirección
+                                        <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                    </div>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="ciudad">
+                                    <i class="bi bi-map me-1"></i>Ciudad
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="fecha_formulario">
+                                    <i class="bi bi-calendar me-1"></i>Fecha Formulario
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="fecha_actualizacion">
+                                    <i class="bi bi-calendar-check me-1"></i>Fecha Actualización
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </th>
+                                <th class="sortable text-nowrap" data-column="tipo_cliente">
+                                    <i class="bi bi-tag me-1"></i>Tipo Cliente
+                                    <i class="bi bi-chevron-expand ms-1 sort-icon"></i>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for registro in registros %}
+                            <tr class="registro-row" data-id="{{ registro.identificacion }}">
+                                <td class="text-center align-middle">
+                                    <input type="checkbox" class="form-check-input row-checkbox"
+                                        value="{{ registro.identificacion }}">
+                                </td>
+                                <td class="align-middle">
+                                    <span class="badge bg-secondary font-monospace">{{ registro.identificacion }}</span>
+                                </td>
+                                <td class="align-middle">
+                                    {{ registro.nombre if registro.nombre else '-' }}
+                                </td>
+                                <td class="align-middle">
+                                    {{ registro.apellido if registro.apellido else '-' }}
+                                </td>
+                                <td class="align-middle">
+                                    {% if registro.telefono %}
+                                    <span class="badge bg-info">{{ registro.telefono }}</span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                    {% if registro.correo1 %}
+                                    <small>{{ registro.correo1 }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                    {% if registro.correo2 %}
+                                    <small>{{ registro.correo2 }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                    {% if registro.direccion %}
+                                    <small>{{ registro.direccion }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                    {% if registro.ciudad %}
+                                    <span class="badge bg-info">{{ registro.ciudad }}</span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                    {% if registro.fecha_formulario %}
+                                    <small>{{ registro.fecha_formulario.strftime('%d/%m/%Y') }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                    {% if registro.fecha_actualizacion %}
+                                    <small>{{ registro.fecha_actualizacion.strftime('%d/%m/%Y') }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle text-center">
+                                    {% if registro.tipo_cliente == 'SI' %}
+                                    <span class="badge bg-success">SI</span>
+                                    {% elif registro.tipo_cliente == 'NO' %}
+                                    <span class="badge bg-danger">NO</span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {{ render_pagination(pagination, search_query, 'seleccionar_registros.get_all_registros') }}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Estado vacío -->
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <div class="mb-4">
+                    <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+                </div>
+                {% if search_query or tipo_cliente_filter %}
+                <h4 class="text-muted mb-3">No se encontraron resultados</h4>
+                <p class="text-muted mb-4">No hay registros que coincidan con los filtros aplicados</p>
+                <a href="{{ url_for('seleccionar_registros.get_all_registros') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-list-ul me-2"></i>Ver Todos
+                </a>
+                {% else %}
+                <h4 class="text-muted mb-3">No hay registros disponibles</h4>
+                <p class="text-muted mb-4">No se encontraron registros en el sistema</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</main>
+  <!-- Modal Editar checkbox  y sleect -->
+<div class="modal fade" id="modalSeleccionarProyecto" tabindex="-1" aria-labelledby="modalSeleccionarProyectoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalSeleccionarProyectoLabel">
+                    <i class="bi bi-envelope-at me-2"></i>SELECCIONAR CUENTAS DE EMAIL
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formAsignarProyecto">
+     
+                    <div class="card border-info mb-3">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0 fw-semibold">
+                                <i class="bi bi-toggles me-2 text-primary"></i>Opciones de Selección
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                                <div class="form-check form-switch me-3">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="checkSeleccionarGenerales" name="seleccionar_generales" style="width: 48px; height: 24px; cursor: pointer;">
+                                </div>
+                                <label for="checkSeleccionarGenerales" class="mb-0" style="cursor: pointer;">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-people me-2 text-info fs-5"></i>
+                                        <div>
+                                            <span class="fw-semibold d-block">SELECCIONAR TODOS LOS REGISTROS GENERALES</span>
+
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                                <div class="form-check form-switch me-3">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="checkSeleccionarMasivos" name="seleccionar_masivos" style="width: 48px; height: 24px; cursor: pointer;">
+                                </div>
+                                <label for="checkSeleccionarMasivos" class="mb-0" style="cursor: pointer;">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-database me-2 text-warning fs-5"></i>
+                                        <div>
+                                            <span class="fw-semibold d-block">SELECCIONAR TODOS LOS REGISTROS MASIVOS</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="d-flex align-items-center">
+                                <div class="form-check form-switch me-3">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="checkActualizacionAutomatica" name="actualizacion_automatica" style="width: 48px; height: 24px; cursor: pointer;">
+                                </div>
+                                <label for="checkActualizacionAutomatica" class="mb-0" style="cursor: pointer;">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-arrow-repeat me-2 text-success fs-5"></i>
+                                        <div>
+                                            <span class="fw-semibold d-block">ACTUALIZACION AUTOMATICA DE LA LISTA</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="selectProyecto" class="form-label fw-semibold">
+                            <i class="bi bi-folder me-2"></i>Proyecto
+                        </label>
+                        <select class="form-select" id="selectProyecto" name="proyecto_id" required>
+                            <option value="">Seleccione un proyecto...</option>
+                            {% for proyecto in proyectos %}
+                            <option value="{{ proyecto.proyecto_id }}">{{ proyecto.descripcion }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <span id="modalSelectedCount">0</span> registro(s) seleccionado(s)
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Cancelar
+                </button>
+                <button type="button" 
+                        class="btn btn-primary" 
+                        id="btnConfirmarAsignacion"
+                        data-url="{{ url_for('seleccionar_registros.asignar_proyecto') }}">
+                    <i class="bi bi-check-circle me-2"></i>Cargar a lista
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

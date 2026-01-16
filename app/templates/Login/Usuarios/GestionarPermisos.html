@@ -1,0 +1,330 @@
+{% extends "index.html" %}
+
+{% block content %}
+<!-- Incluir navegación unificada (header + sidebar) -->
+{% include 'sidebar.html' %}
+
+<!-- Contenido principal con margen superior para compensar el header fijo -->
+<main class="bg-light" style="margin-top: 76px; min-height: calc(100vh - 76px);">
+    <div class="container-fluid p-4">
+        <!-- Breadcrumb profesional -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('auth.dashboard') }}"
+                        class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('usuario.index_usuarios') }}"
+                        class="text-decoration-none">Usuarios</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Permisos</li>
+            </ol>
+        </nav>
+
+        <!-- Título -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="fw-bold text-dark mb-1">
+                    <i class="bi bi-key me-2 text-warning"></i>
+                    Gestión de Permisos por Nivel
+                </h2>
+                <p class="text-muted mb-0">Configure los permisos de acceso para cada nivel de usuario</p>
+            </div>
+        </div>
+
+        <!-- Mensajes de estado -->
+        {% if success_message %}
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle me-2"></i>{{ success_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        {% if error_message %}
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ error_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        <!-- Selector de nivel -->
+        <div class="row mb-4">
+            <div class="col-lg-6 mx-auto">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-shield me-2 text-primary"></i>
+                            Seleccionar Nivel de Usuario
+                        </h5>
+                        <form method="GET" action="{{ url_for('usuario.gestionar_permisos') }}">
+                            <div class="input-group">
+                                <label class="input-group-text bg-primary text-white">
+                                    <i class="bi bi-people me-2"></i>Nivel:
+                                </label>
+                                <select class="form-select" name="nivel_id" onchange="this.form.submit()">
+                                    <option value="" disabled selected>Seleccione un nivel para gestionar</option>
+                                    {% for nivel in niveles %}
+                                    <option value="{{ nivel.nivel_id }}" {% if nivel.nivel_id==nivel_seleccionado
+                                        %}selected{% endif %}>
+                                        {{ nivel.nivel_nombre }} (ID: {{ nivel.nivel_id }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if nivel_seleccionado is not none %}
+        <!-- Descripción de los niveles de permisos -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card border-info">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            Niveles de Permisos Disponibles
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3 border rounded bg-light">
+                                    <h6 class="text-danger fw-bold">
+                                        <i class="bi bi-x-circle me-2"></i>0 - Ninguno
+                                    </h6>
+                                    <small class="text-muted">Sin acceso al módulo</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3 border rounded bg-light">
+                                    <h6 class="text-secondary fw-bold">
+                                        <i class="bi bi-eye me-2"></i>1 - Lectura
+                                    </h6>
+                                    <small class="text-muted">Solo consultar información</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3 border rounded bg-light">
+                                    <h6 class="text-info fw-bold">
+                                        <i class="bi bi-plus-circle me-2"></i>2 - Escritura
+                                    </h6>
+                                    <small class="text-muted">Consultar y crear registros</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3 border rounded bg-light">
+                                    <h6 class="text-warning fw-bold">
+                                        <i class="bi bi-pencil me-2"></i>3 - Edición
+                                    </h6>
+                                    <small class="text-muted">Consultar, crear y modificar</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mx-auto">
+                                <div class="p-3 border rounded bg-light">
+                                    <h6 class="text-success fw-bold">
+                                        <i class="bi bi-shield-check me-2"></i>4 - Administración
+                                    </h6>
+                                    <small class="text-muted">Acceso completo: consultar, crear, modificar y
+                                        eliminar</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario de permisos -->
+        {% if tablas %}
+        <form method="POST" action="{{ url_for('usuario.update_permisos') }}">
+            <input type="hidden" name="nivel_id" value="{{ nivel_seleccionado }}">
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-semibold text-dark">
+                        <i class="bi bi-table me-2 text-primary"></i>
+                        Configuración de Permisos - Nivel {{ nivel_seleccionado }}
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="fw-semibold" style="width: 25%;">
+                                        <i class="bi bi-collection me-2"></i>Módulo/Tabla
+                                    </th>
+                                    <th class="text-center" style="width: 15%;">
+                                        <i class="bi bi-x-circle me-2 text-danger"></i>Ninguno<br>
+                                        <small>(0)</small>
+                                    </th>
+                                    <th class="text-center" style="width: 15%;">
+                                        <i class="bi bi-eye me-2 text-secondary"></i>Lectura<br>
+                                        <small>(1)</small>
+                                    </th>
+                                    <th class="text-center" style="width: 15%;">
+                                        <i class="bi bi-plus-circle me-2 text-info"></i>Escritura<br>
+                                        <small>(2)</small>
+                                    </th>
+                                    <th class="text-center" style="width: 15%;">
+                                        <i class="bi bi-pencil me-2 text-warning"></i>Edición<br>
+                                        <small>(3)</small>
+                                    </th>
+                                    <th class="text-center" style="width: 15%;">
+                                        <i class="bi bi-shield-check me-2 text-success"></i>Administración<br>
+                                        <small>(4)</small>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for tabla in tablas %}
+                                <tr>
+                                    <td class="fw-medium align-middle">
+                                        <i class="bi bi-table me-2 text-primary"></i>
+                                        {{ tabla.replace('_', ' ').title() }}
+                                        <br>
+                                        <small class="text-muted">{{ tabla }}</small>
+                                    </td>
+                                    {% set current_permission = permisos_actuales.get(tabla, 0) %}
+                                    {% for nivel in range(5) %}
+                                    <td class="text-center align-middle">
+                                        <div class="form-check form-check-inline">
+                                            <input type="radio" class="form-check-input" name="permiso_{{ tabla }}"
+                                                value="{{ nivel }}" id="permiso_{{ tabla }}_{{ nivel }}" {% if
+                                                current_permission==nivel %}checked{% endif %}>
+                                            <label class="form-check-label sr-only"
+                                                for="permiso_{{ tabla }}_{{ nivel }}">
+                                                Nivel {{ nivel }}
+                                            </label>
+                                        </div>
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Paginación -->
+                {% if total_pages > 1 %}
+                <div class="card-footer bg-light">
+                    <nav aria-label="Paginación de permisos">
+                        <ul class="pagination justify-content-center mb-0">
+                            {% if page > 1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="?nivel_id={{ nivel_seleccionado }}&page={{ page - 1 }}">
+                                    <i class="bi bi-chevron-left"></i> Anterior
+                                </a>
+                            </li>
+                            {% endif %}
+
+                            {% for p in range(1, total_pages + 1) %}
+                            <li class="page-item {% if p == page %}active{% endif %}">
+                                <a class="page-link" href="?nivel_id={{ nivel_seleccionado }}&page={{ p }}">
+                                    {{ p }}
+                                </a>
+                            </li>
+                            {% endfor %}
+
+                            {% if page < total_pages %} <li class="page-item">
+                                <a class="page-link" href="?nivel_id={{ nivel_seleccionado }}&page={{ page + 1 }}">
+                                    Siguiente <i class="bi bi-chevron-right"></i>
+                                </a>
+                                </li>
+                                {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="d-flex justify-content-between mt-4">
+                <div>
+                    <a href="{{ url_for('usuario.index_usuarios') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>Volver a Usuarios
+                    </a>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-outline-danger me-2" onclick="resetearPermisos()">
+                        <i class="bi bi-arrow-clockwise me-2"></i>Resetear
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-2"></i>Guardar Permisos
+                    </button>
+                </div>
+            </div>
+        </form>
+        {% else %}
+        <!-- No hay tablas para mostrar -->
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <div class="mb-4">
+                    <i class="bi bi-table text-muted" style="font-size: 4rem;"></i>
+                </div>
+                <h4 class="text-muted mb-3">No hay módulos disponibles</h4>
+                <p class="text-muted mb-4">No se encontraron módulos del sistema para configurar permisos</p>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</main>
+
+<!-- Scripts -->
+<script>
+    function resetearPermisos() {
+        if (confirm('¿Está seguro de que desea resetear todos los permisos?\n\nEsto establecerá todos los permisos en "Ninguno" (0).')) {
+            // Seleccionar todos los radio buttons de valor 0
+            const radioButtons = document.querySelectorAll('input[type="radio"][value="0"]');
+            radioButtons.forEach(radio => {
+                radio.checked = true;
+            });
+        }
+    }
+
+    // Aplicar colores a las filas según el nivel seleccionado
+    document.addEventListener('DOMContentLoaded', function () {
+        const radioButtons = document.querySelectorAll('input[type="radio"]');
+
+        radioButtons.forEach(radio => {
+            radio.addEventListener('change', function () {
+                const row = this.closest('tr');
+                const value = parseInt(this.value);
+
+                // Remover clases anteriores
+                row.classList.remove('table-danger', 'table-secondary', 'table-info', 'table-warning', 'table-success');
+
+                // Aplicar nueva clase según el valor
+                switch (value) {
+                    case 0:
+                        row.classList.add('table-danger');
+                        break;
+                    case 1:
+                        row.classList.add('table-secondary');
+                        break;
+                    case 2:
+                        row.classList.add('table-info');
+                        break;
+                    case 3:
+                        row.classList.add('table-warning');
+                        break;
+                    case 4:
+                        row.classList.add('table-success');
+                        break;
+                }
+            });
+        });
+
+        // Aplicar colores iniciales
+        radioButtons.forEach(radio => {
+            if (radio.checked) {
+                radio.dispatchEvent(new Event('change'));
+            }
+        });
+    });
+</script>
+{% endblock %}

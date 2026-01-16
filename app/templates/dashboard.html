@@ -1,0 +1,21 @@
+{% extends "index.html" %}
+
+{% block title %}Página Principal - SISPREV{% endblock %}
+
+
+{% block content %}
+<div class="d-flex vh-100">
+
+    {% include "sidebar.html" %}
+
+</div>
+{% endblock %}
+
+
+<li class="nav-item">
+    <a href="{{ url_for('usuario.gestionar_permisos') }}" class="nav-link text-white py-2 px-4 border-0 rounded-0"
+        onmouseover="this.style.backgroundColor='rgba(255, 255, 255, 0.1)'"
+        onmouseout="this.style.backgroundColor='transparent'">
+        <i class="bi bi-graph-up me-3 text-success"></i>Gestion de Permisos
+    </a>
+</li>

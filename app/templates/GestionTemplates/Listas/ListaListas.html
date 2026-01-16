@@ -1,0 +1,1047 @@
+{% extends "index.html" %}
+
+{% from 'Componentes/pagination_macro.html' import render_pagination %}
+
+{% block content %}
+<!-- Incluir navegación unificada (header + sidebar) -->
+{% include 'sidebar.html' %}
+
+<!-- Contenido principal con margen superior para compensar el header fijo -->
+<main class="bg-light" style="margin-top: 76px; min-height: calc(100vh - 76px);">
+    <div class="container-fluid p-4">
+        <!-- Breadcrumb profesional -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb bg-white rounded shadow-sm px-3 py-2">
+                <li class="breadcrumb-item"><a href="#" class="text-decoration-none">Gestión</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Listas de Envíos</li>
+            </ol>
+        </nav>
+
+        <!-- Título y acciones principales -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h2 class="text-successtext-dark mb-1"><i class="bi bi-list-check me-3 text-success"></i>Gestión de
+                    Listas de Envíos</h2>
+                <p class="text-muted mb-0">Administre los registros de envíos del sistema</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{{ url_for('lista.mostrar_formulario_agregar') }}" class="btn btn-success btn-lg shadow-sm">
+                    <i class="bi bi-plus me-2"></i>Nuevo Registro
+                </a>
+            </div>
+        </div>
+
+        <!-- Mensajes de estado -->
+        {% if success_message %}
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle me-2"></i>{{ success_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        {% if error_message %}
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ error_message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        <!-- Panel de Filtros Avanzados -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold text-dark">
+                    <i class="bi bi-funnel me-2 text-primary"></i>Filtros Avanzados
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('lista.get_all_listas') }}" id="filters-form">
+                    <div class="row g-3">
+                        <!-- Proyecto -->
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Proyecto</label>
+                            <select name="proyecto_id" class="form-select">
+                                <option value="">Todos los proyectos</option>
+                                {% for proyecto in proyectos %}
+                                <option value="{{ proyecto.proyecto_id }}" {% if
+                                    filters.proyecto_id==proyecto.proyecto_id|string %}selected{% endif %}>
+                                    {{ proyecto.descripcion }} ({{ proyecto.proyecto_id }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Estado Envío -->
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Estado Envío</label>
+                            <select name="estado_envio_id" class="form-select">
+                                <option value="">Todos los estados</option>
+                                {% for estado in estados_envio %}
+                                <option value="{{ estado.estado_envio_id }}" {% if
+                                    filters.estado_envio_id==estado.estado_envio_id|string %}selected{% endif %}>
+                                    {{ estado.descripcion }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Respuesta -->
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Respuesta</label>
+                            <select name="respuesta" class="form-select">
+                                <option value="">Todas las respuestas</option>
+                                {% for respuesta in respuestas %}
+                                <option value="{{ respuesta }}" {% if filters.respuesta==respuesta %}selected{% endif
+                                    %}>
+                                    {{ respuesta }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Rango de Fechas -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Rango de Fechas de Envío</label>
+                            <div class="row g-2">
+                                <div class="col">
+                                    <input type="date" name="fecha_desde" class="form-control" placeholder="Desde"
+                                        value="{{ filters.fecha_desde if filters.fecha_desde else '' }}">
+                                </div>
+                                <div class="col">
+                                    <input type="date" name="fecha_hasta" class="form-control" placeholder="Hasta"
+                                        value="{{ filters.fecha_hasta if filters.fecha_hasta else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botones de Filtros -->
+                        <div class="col-md-12">
+                            <div class="d-flex gap-2 mt-3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-filter me-2"></i>Aplicar Filtros
+                                </button>
+                                <a href="{{ url_for('lista.get_all_listas') }}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-x-circle me-2"></i>Limpiar Filtros
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Barra de búsqueda -->
+        {% include 'global_search.html' %}
+
+        <!-- Botones de exportación -->
+        <div class="row">
+            <div class="col-md-8">
+                <div class="mb-3">
+                    <a href="{{ url_for('lista.export_csv', order_by=order_by, order_dir=order_dir) }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in filters.items() %}&{{ key }}={{ value }}{% endfor %}"
+                        class="btn btn-success me-2">
+                        <i class="bi bi-file-earmark-excel me-2"></i>Exportar CSV
+                    </a>
+                    <a href="{{ url_for('lista.export_excel', order_by=order_by, order_dir=order_dir) }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in filters.items() %}&{{ key }}={{ value }}{% endfor %}"
+                        class="btn btn-primary me-2">
+                        <i class="bi bi-file-earmark-excel me-2"></i>Exportar Excel
+                    </a>
+                    <a href="{{ url_for('lista.export_pdf', order_by=order_by, order_dir=order_dir) }}{% if search_query %}&search={{ search_query }}{% endif %}{% for key, value in filters.items() %}&{{ key }}={{ value }}{% endfor %}"
+                        class="btn btn-danger me-2">
+                        <i class="bi bi-file-earmark-pdf me-2"></i>Exportar PDF
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#envioMasivoModal">
+                    <i class="bi bi-send-fill me-6"></i>ENVÍO EMAIL MASIVOS
+                </button>
+            </div>
+        </div>
+
+
+
+        <!-- Tabla de listas - CON TODOS LOS CAMPOS -->
+        {% if listas %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-semibold text-dark">
+                        <i class="bi bi-list-check me-3 text-success"></i>Registros de Envíos
+                    </h5>
+                    {% if pagination %}
+                    <span class="badge bg-primary fs-6">
+                        Página {{ pagination.page }} de {{ pagination.pages }}
+                        ({{ pagination.total }} total)
+                    </span>
+                    {% else %}
+                    <span class="badge bg-primary fs-6">{{ listas|length }} registro(s)</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 600px; overflow-y: auto; overflow-x: auto;">
+                    <table class="table table-hover mb-0" style="min-width: 2500px;">
+                        <thead class="table-dark sticky-top">
+                            <tr>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="lista_id">
+                                    <i class="bi bi-hash me-1"></i>ID
+                                    {% if order_by == 'lista_id' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-numeric-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-numeric-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="proyecto_id">
+                                    <i class="bi bi-briefcase me-1"></i>Proyecto
+                                    {% if order_by == 'proyecto_id' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="estado_envio_id">
+                                    <i class="bi bi-info-circle me-1"></i>Estado
+                                    {% if order_by == 'estado_envio_id' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="fecha_envio">
+                                    <i class="bi bi-calendar me-1"></i>Fecha Envío
+                                    {% if order_by == 'fecha_envio' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-numeric-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-numeric-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="ip_envio">
+                                    <i class="bi bi-globe me-1"></i>IP Envío
+                                    {% if order_by == 'ip_envio' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="email_envio">
+                                    <i class="bi bi-envelope-at me-1"></i>Email Envío
+                                    {% if order_by == 'email_envio' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="correo_destinatario">
+                                    <i class="bi bi-envelope me-1"></i>Destinatario
+                                    {% if order_by == 'correo_destinatario' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="nombre_destinatario">
+                                    <i class="bi bi-person me-1"></i>Nombre
+                                    {% if order_by == 'nombre_destinatario' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="fecha_apertura">
+                                    <i class="bi bi-calendar-check me-1"></i>Fecha Apertura
+                                    {% if order_by == 'fecha_apertura' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-numeric-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-numeric-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="url_formulario">
+                                    <i class="bi bi-link-45deg me-1"></i>URL Formulario
+                                    {% if order_by == 'url_formulario' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="fecha_aceptacion">
+                                    <i class="bi bi-calendar-event me-1"></i>Fecha Aceptación
+                                    {% if order_by == 'fecha_aceptacion' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-numeric-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-numeric-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="identificacion">
+                                    <i class="bi bi-card-text me-1"></i>Identificación
+                                    {% if order_by == 'identificacion' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="ip">
+                                    <i class="bi bi-router me-1"></i>IP
+                                    {% if order_by == 'ip' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="os">
+                                    <i class="bi bi-laptop me-1"></i>OS
+                                    {% if order_by == 'os' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="browser">
+                                    <i class="bi bi-browser-chrome me-1"></i>Navegador
+                                    {% if order_by == 'browser' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="respuesta">
+                                    <i class="bi bi-chat-text me-1"></i>Respuesta
+                                    {% if order_by == 'respuesta' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="fecha_anterior">
+                                    <i class="bi bi-calendar-minus me-1"></i>Fecha Anterior
+                                    {% if order_by == 'fecha_anterior' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-numeric-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-numeric-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 sortable" data-column="correo_cc">
+                                    <i class="bi bi-envelope-plus me-1"></i>CC
+                                    {% if order_by == 'correo_cc' %}
+                                    {% if order_dir == 'asc' %}
+                                    <i class="bi bi-sort-alpha-down"></i>
+                                    {% else %}
+                                    <i class="bi bi-sort-alpha-up"></i>
+                                    {% endif %}
+                                    {% else %}
+                                    <i class="bi bi-arrow-down-up text-muted"></i>
+                                    {% endif %}
+                                </th>
+                                <th class="text-nowrap px-2 py-1 text-center"><i class="bi bi-send"></i>
+                                </th>
+                                <th class="text-nowrap px-2 py-1 text-center"><i class="bi bi-gear me-1"></i>Acciones
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lista in listas %}
+                            <tr class="fila-lista" style="cursor: pointer;" data-id="{{ lista.lista_id }}"
+                                data-proyecto="{{ lista.proyecto.descripcion if lista.proyecto else '' }}"
+                                data-estado="{{ lista.estado_envio.descripcion if lista.estado_envio else '' }}"
+                                data-fecha_envio="{{ lista.fecha_envio.strftime('%Y-%m-%d %H:%M') if lista.fecha_envio else '' }}"
+                                data-correo="{{ lista.correo_destinatario or '' }}"
+                                data-nombre="{{ lista.nombre_destinatario or '' }}"
+                                data-respuesta="{{ lista.respuesta or '' }}" data-ip_envio="{{ lista.ip_envio or '' }}"
+                                data-email_envio="{{ lista.email_envio or '' }}"
+                                data-fecha_apertura="{{ lista.fecha_apertura.strftime('%Y-%m-%d %H:%M') if lista.fecha_apertura else '' }}"
+                                data-url_formulario="{{ lista.url_formulario or '' }}"
+                                data-fecha_aceptacion="{{ lista.fecha_aceptacion.strftime('%Y-%m-%d %H:%M') if lista.fecha_aceptacion else '' }}"
+                                data-identificacion="{{ lista.identificacion or '' }}" data-ip="{{ lista.ip or '' }}"
+                                data-os="{{ lista.os or '' }}" data-browser="{{ lista.browser or '' }}"
+                                data-fecha_anterior="{{ lista.fecha_anterior.strftime('%Y-%m-%d %H:%M') if lista.fecha_anterior else '' }}"
+                                data-correo_cc="{{ lista.correo_cc or '' }}">
+                                <td class="align-middle px-3">
+                                    <span class="badge bg-secondary font-monospace">{{ lista.lista_id }}</span>
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.proyecto %}
+                                    <span class="badge bg-info" title="{{ lista.proyecto.descripcion }}">
+                                        {{ lista.proyecto.descripcion }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.estado_envio %}
+                                    <span class="badge bg-warning text-dark">{{ lista.estado_envio.descripcion }}</span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.fecha_envio %}
+                                    <small class="text-muted">{{ lista.fecha_envio.strftime('%Y-%m-%d') }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.ip_envio %}
+                                    <small>{{ lista.ip_envio }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.email_envio %}
+                                    <small class="text-truncate d-inline-block" style="max-width: 200px;">
+                                        {{ lista.email_envio }}
+                                    </small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.correo_destinatario %}
+                                    <small class="text-truncate d-inline-block" style="max-width: 400px;">
+                                        {{ lista.correo_destinatario }}
+                                    </small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    <div class="d-inline-block" style="width: 300px;">
+                                        {% if lista.nombre_destinatario %}
+                                        <small>{{ lista.nombre_destinatario }}</small>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.fecha_apertura %}
+                                    <small class="text-muted">{{ lista.fecha_apertura.strftime('%Y-%m-%d') }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.url_formulario %}
+                                    <small class="text-truncate d-inline-block" style="max-width: 150px;">
+                                        {{ lista.url_formulario }}
+                                    </small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.fecha_aceptacion %}
+                                    <small class="text-muted">{{ lista.fecha_aceptacion.strftime('%Y-%m-%d') }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.identificacion %}
+                                    <small>{{ lista.identificacion }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.ip %}
+                                    <small>{{ lista.ip }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.os %}
+                                    <small class="text-truncate d-inline-block" style="max-width: 120px;">
+                                        {{ lista.os }}
+                                    </small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.browser %}
+                                    <small class="text-truncate d-inline-block" style="max-width: 120px;">
+                                        {{ lista.browser }}
+                                    </small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.respuesta %}
+                                    <span class="badge bg-success">{{ lista.respuesta|truncate(20) }}</span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    {% if lista.fecha_anterior %}
+                                    <small class="text-muted">{{ lista.fecha_anterior.strftime('%Y-%m-%d') }}</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle px-3">
+                                    <div class="d-inline-block" style="width: 200px;">
+                                        {% if lista.correo_cc %}
+                                        <small class="text-truncate d-inline-block" style="max-width: 250px;">
+                                            {{ lista.correo_cc }}
+                                        </small>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                    </div>
+                                    {% endif %}
+                                </td>
+
+                                <td class="align-middle text-center px-3">
+                                    <div class="d-inline-block" style="width: 100px;">
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-outline-success btn-sm"
+                                                data-bs-toggle="modal" data-bs-target="#envioModal{{ lista.lista_id }}"
+                                                title="Enviar correo">
+                                                <i class=""></i>Em Envio
+                                            </button>
+
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="align-middle text-center px-3">
+                                    <div class="btn-group" role="group">
+
+                                        <a href="{{ url_for('lista.mostrar_formulario_editar', lista_id=lista.lista_id) }}"
+                                            class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip"
+                                            title="Editar registro">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                            data-bs-toggle="modal" data-bs-target="#eliminarModal{{ lista.lista_id }}"
+                                            title="Eliminar registro">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {{ render_pagination(pagination, search_query, 'lista.get_all_listas', filters) }}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Estado vacío -->
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <div class="mb-4">
+                    <i class="bi bi-list-ul text-muted" style="font-size: 4rem;"></i>
+                </div>
+                {% if search_query or filters %}
+                <h4 class="text-muted mb-3">No se encontraron resultados</h4>
+                <p class="text-muted mb-4">
+                    No hay registros que coincidan con los criterios de búsqueda
+                </p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <a href="{{ url_for('lista.get_all_listas') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-list-ul me-2"></i>Ver Todos
+                    </a>
+                    <a href="{{ url_for('lista.mostrar_formulario_agregar') }}" class="btn btn-success">
+                        <i class="bi bi-plus me-2"></i>Agregar Registro
+                    </a>
+                </div>
+                {% else %}
+                <h4 class="text-muted mb-3">No hay registros de envíos</h4>
+                <p class="text-muted mb-4">Comience agregando el primer registro al sistema</p>
+                <a href="{{ url_for('lista.mostrar_formulario_agregar') }}" class="btn btn-success btn-lg">
+                    <i class="bi bi-plus me-2"></i>Agregar Primer Registro
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</main>
+<!-- Modales de ENVÍO EM - CON CAMPO CC EDITABLE -->
+{% for lista in listas %}
+<div class="modal fade" id="envioModal{{ lista.lista_id }}" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-success">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-send-check me-2"></i>EM ENVÍO - Vista Previa
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('lista.enviar_correo_individual_route', lista_id=lista.lista_id) }}">
+                <input type="hidden" name="proyecto_id" value="{{ lista.proyecto_id if lista.proyecto_id else '' }}">
+                <input type="hidden" name="estado_envio_id"
+                    value="{{ lista.estado_envio_id if lista.estado_envio_id else '' }}">
+                <input type="hidden" name="fecha_envio"
+                    value="{{ lista.fecha_envio.strftime('%Y-%m-%dT%H:%M') if lista.fecha_envio else '' }}">
+                <input type="hidden" name="ip_envio" value="{{ lista.ip_envio if lista.ip_envio else '' }}">
+                <input type="hidden" name="email_envio" value="{{ lista.email_envio if lista.email_envio else '' }}">
+                <input type="hidden" name="correo_destinatario"
+                    value="{{ lista.correo_destinatario if lista.correo_destinatario else '' }}">
+                <input type="hidden" name="nombre_destinatario"
+                    value="{{ lista.nombre_destinatario if lista.nombre_destinatario else '' }}">
+                <input type="hidden" name="fecha_apertura"
+                    value="{{ lista.fecha_apertura.strftime('%Y-%m-%dT%H:%M') if lista.fecha_apertura else '' }}">
+                <input type="hidden" name="url_formulario"
+                    value="{{ lista.url_formulario if lista.url_formulario else '' }}">
+                <input type="hidden" name="fecha_aceptacion"
+                    value="{{ lista.fecha_aceptacion.strftime('%Y-%m-%dT%H:%M') if lista.fecha_aceptacion else '' }}">
+                <input type="hidden" name="identificacion"
+                    value="{{ lista.identificacion if lista.identificacion else '' }}">
+                <input type="hidden" name="ip" value="{{ lista.ip if lista.ip else '' }}">
+                <input type="hidden" name="os" value="{{ lista.os if lista.os else '' }}">
+                <input type="hidden" name="browser" value="{{ lista.browser if lista.browser else '' }}">
+                <input type="hidden" name="respuesta" value="{{ lista.respuesta if lista.respuesta else '' }}">
+                <input type="hidden" name="fecha_anterior"
+                    value="{{ lista.fecha_anterior.strftime('%Y-%m-%dT%H:%M') if lista.fecha_anterior else '' }}">
+
+                <div class="modal-body py-4">
+                    <div class="alert alert-info border-info mb-4">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-info-circle text-info me-3 mt-1" style="font-size: 1.5rem;"></i>
+                            <div class="text-start">
+                                <strong>Información del Envío</strong>
+                                <p class="mb-0 small">A continuación se muestran los datos que se utilizarán para el
+                                    envío
+                                    del correo electrónico.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <!-- LISTA ID -->
+                            <div class="row mb-3">
+                                <div class="col-4">
+                                    <label class="form-label fw-bold text-muted mb-1">
+                                        <i class="bi bi-hash me-2"></i>Lista ID:
+                                    </label>
+                                </div>
+                                <div class="col-8">
+                                    <input type="text" class="form-control-plaintext bg-white border px-3 py-2 rounded"
+                                        readonly value="{{ lista.lista_id }}">
+                                </div>
+                            </div>
+
+                            <!-- PROYECTO ID -->
+                            <div class="row mb-3">
+                                <div class="col-4">
+                                    <label class="form-label fw-bold text-muted mb-1">
+                                        <i class="bi bi-briefcase me-2"></i>Proyecto ID:
+                                    </label>
+                                </div>
+                                <div class="col-8">
+                                    <input type="text" class="form-control-plaintext bg-white border px-3 py-2 rounded"
+                                        readonly value="{{ lista.proyecto_id if lista.proyecto_id else 'N/A' }}">
+                                </div>
+                            </div>
+
+                            <!-- EMAIL ENVÍO -->
+                            <div class="row mb-3">
+                                <div class="col-4">
+                                    <label class="form-label fw-bold text-muted mb-1">
+                                        <i class="bi bi-envelope-at me-2"></i>Email Envío:
+                                    </label>
+                                </div>
+                                <div class="col-8">
+                                    <input type="text" class="form-control-plaintext bg-white border px-3 py-2 rounded"
+                                        readonly
+                                        value="{{ lista.email_envio if lista.email_envio else 'No especificado' }}">
+                                </div>
+                            </div>
+
+                            <!-- CORREO DESTINATARIO -->
+                            <div class="row mb-3">
+                                <div class="col-4">
+                                    <label class="form-label fw-bold text-muted mb-1">
+                                        <i class="bi bi-envelope me-2"></i>Correo Destinatario:
+                                    </label>
+                                </div>
+                                <div class="col-8">
+                                    <input type="text" class="form-control-plaintext bg-white border px-3 py-2 rounded"
+                                        readonly
+                                        value="{{ lista.correo_destinatario if lista.correo_destinatario else 'No especificado' }}">
+                                </div>
+                            </div>
+
+                            <!-- NOMBRE DESTINATARIO -->
+                            <div class="row mb-3">
+                                <div class="col-4">
+                                    <label class="form-label fw-bold text-muted mb-1">
+                                        <i class="bi bi-person me-2"></i>Nombre Destinatario:
+                                    </label>
+                                </div>
+                                <div class="col-8">
+                                    <input type="text" class="form-control-plaintext bg-white border px-3 py-2 rounded"
+                                        readonly
+                                        value="{{ lista.nombre_destinatario if lista.nombre_destinatario else 'No especificado' }}">
+                                </div>
+                            </div>
+
+                            <!-- URL FORMULARIO -->
+                            <div class="row mb-3">
+                                <div class="col-4">
+                                    <label class="form-label fw-bold text-muted mb-1">
+                                        <i class="bi bi-link-45deg me-2"></i>URL Formulario:
+                                    </label>
+                                </div>
+                                <div class="col-8">
+                                    <textarea class="form-control-plaintext bg-white border px-3 py-2 rounded" readonly
+                                        rows="2"
+                                        style="resize: none;">{{ lista.url_formulario if lista.url_formulario else 'No especificada' }}</textarea>
+                                </div>
+                            </div>
+
+                            <!-- CORREO CC (EDITABLE) -->
+                            <div class="row mb-3">
+                                <div class="col-4">
+                                    <label for="correo_cc_{{ lista.lista_id }}"
+                                        class="form-label fw-bold text-muted mb-1">
+                                        <i class="bi bi-envelope-plus me-2"></i>Correo CC:
+                                    </label>
+                                </div>
+                                <div class="col-8">
+                                    <textarea class="form-control bg-white border px-3 py-2 rounded"
+                                        id="correo_cc_{{ lista.lista_id }}" name="correo_cc" rows="2" maxlength="200"
+                                        placeholder="ejemplo@dominio.com, otro@dominio.com"
+                                        style="resize: none;">{{ lista.correo_cc if lista.correo_cc else '' }}</textarea>
+                                    <div class="form-text small">
+                                        <i class="bi bi-info-circle me-1"></i>Separar múltiples correos con coma
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning border-warning mt-4 mb-0">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-exclamation-triangle text-warning me-3 mt-1"></i>
+                            <div class="text-start small">
+                                <strong>¡Atención!</strong> Al hacer clic en "Enviar Correo", se enviará un correo
+                                electrónico al destinatario especificado con la información del formulario.
+                                {% if lista.correo_cc %}
+                                También se enviará copia a: <strong>{{ lista.correo_cc }}</strong>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x me-2"></i>Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-send me-2"></i>Enviar Correo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Modales de confirmación de eliminación -->
+{% for lista in listas %}
+<div class="modal fade" id="eliminarModal{{ lista.lista_id }}" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Confirmar Eliminación
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div class="mb-4">
+                    <i class="bi bi-trash text-danger" style="font-size: 3rem;"></i>
+                </div>
+
+                <h5 class="text-dark mb-3">¿Está seguro?</h5>
+                <p class="text-muted mb-4">Está a punto de eliminar el siguiente registro del sistema:</p>
+
+                <div class="card bg-light border-0 mb-4">
+                    <div class="card-body text-start">
+                        <div class="row mb-2">
+                            <div class="col-4"><small class="text-muted">ID:</small></div>
+                            <div class="col-8"><span class="badge bg-info">{{ lista.lista_id }}</span></div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-4"><small class="text-muted">Destinatario:</small></div>
+                            <div class="col-8"><strong>{{ lista.correo_destinatario or 'Sin destinatario' }}</strong>
+                            </div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-4"><small class="text-muted">Nombre:</small></div>
+                            <div class="col-8">
+                                {% if lista.nombre_destinatario %}
+                                {{ lista.nombre_destinatario }}
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-4"><small class="text-muted">Proyecto:</small></div>
+                            <div class="col-8">
+                                {% if lista.proyecto %}
+                                <span class="badge bg-info">{{ lista.proyecto.descripcion }}</span>
+                                {% else %}
+                                <span class="text-muted">Sin proyecto</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning border-warning mb-0">
+                    <div class="d-flex align-items-start">
+                        <i class="bi bi-exclamation-triangle text-warning me-3 mt-1"></i>
+                        <div class="text-start small">
+                            <strong>¡Atención!</strong> Esta acción no se puede deshacer. El registro será eliminado
+                            permanentemente del sistema.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x me-2"></i>Cancelar
+                </button>
+                <form method="POST" action="{{ url_for('lista.delete_lista', lista_id=lista.lista_id) }}"
+                    class="d-inline">
+                    {% if search_query %}
+                    <input type="hidden" name="search" value="{{ search_query }}">
+                    {% endif %}
+                    {% if pagination and pagination.page %}
+                    <input type="hidden" name="page" value="{{ pagination.page }}">
+                    {% endif %}
+                    {% if filters %}
+                    {% for key, value in filters.items() %}
+                    {% if value %}
+                    <input type="hidden" name="{{ key }}" value="{{ value }}">
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-2"></i>Eliminar Definitivamente
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Modal de Envío Masivo -->
+<div class="modal fade" id="envioMasivoModal" tabindex="-1" aria-labelledby="envioMasivoModalLabel" aria-hidden="true"
+    data-count-url="{{ url_for('lista.count_filtered') }}">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold" id="envioMasivoModalLabel">
+                    <i class="bi bi-send-fill me-2"></i>Envío Email Masivo
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Contador de registros -->
+                <div class="alert alert-info d-flex align-items-center mb-4" role="alert">
+                    <i class="bi bi-info-circle me-3" style="font-size: 1.5rem;"></i>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Registros seleccionados para envío</h5>
+                        <p class="mb-0">
+                            Se enviarán correos a
+                            <span id="contador-registros" class="badge bg-primary fs-5">0</span>
+                            registro(s) según los filtros aplicados
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Formulario de filtros -->
+                <form id="form-envio-masivo">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0 fw-semibold">
+                                <i class="bi bi-funnel me-2"></i>Filtros de Selección
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <!-- Proyecto -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-briefcase me-1"></i>Proyecto
+                                    </label>
+                                    <select name="proyecto_id" id="filtro-proyecto" class="form-select filtro-masivo">
+                                        <option value="">Todos los proyectos</option>
+                                        {% for proyecto in proyectos %}
+                                        <option value="{{ proyecto.proyecto_id }}">
+                                            {{ proyecto.descripcion }} ({{ proyecto.proyecto_id }})
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <!-- Estado Envío -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-info-circle me-1"></i>Estado Envío
+                                    </label>
+                                    <select name="estado_envio_id" id="filtro-estado" class="form-select filtro-masivo">
+                                        <option value="">Todos los estados</option>
+                                        {% for estado in estados_envio %}
+                                        <option value="{{ estado.estado_envio_id }}">
+                                            {{ estado.descripcion }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <!-- Respuesta -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-chat-text me-1"></i>Respuesta
+                                    </label>
+                                    <select name="respuesta" id="filtro-respuesta" class="form-select filtro-masivo">
+                                        <option value="">Todas las respuestas</option>
+                                        {% for respuesta in respuestas %}
+                                        <option value="{{ respuesta }}">{{ respuesta }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <!-- Fecha Desde -->
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-calendar-event me-1"></i>Fecha Desde
+                                    </label>
+                                    <input type="date" name="fecha_desde" id="filtro-fecha-desde"
+                                        class="form-control filtro-masivo">
+                                </div>
+
+                                <!-- Fecha Hasta -->
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-calendar-check me-1"></i>Fecha Hasta
+                                    </label>
+                                    <input type="date" name="fecha_hasta" id="filtro-fecha-hasta"
+                                        class="form-control filtro-masivo">
+                                </div>
+
+                                <!-- Botón limpiar filtros -->
+                                <div class="col-12">
+                                    <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-filtros">
+                                        <i class="bi bi-x-circle me-2"></i>Limpiar Filtros
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+
+                    <!-- Advertencia -->
+                    <div class="alert alert-warning border-warning mb-0">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-exclamation-triangle me-3 mt-1" style="font-size: 1.5rem;"></i>
+                            <div>
+                                <strong>¡Atención!</strong>
+                                <p class="mb-0">
+                                    Se enviará un correo electrónico a cada uno de los
+                                    <strong><span id="contador-registros-2">0</span> registro(s)</strong>
+                                    que coincidan con los filtros seleccionados. Esta acción puede tardar varios
+                                    minutos.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Cancelar
+                </button>
+                <button type="button" class="btn btn-warning" id="btn-iniciar-envio">
+                    <i class="bi bi-send-fill me-2"></i>
+                    <span id="btn-envio-text">Iniciar Envío Masivo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

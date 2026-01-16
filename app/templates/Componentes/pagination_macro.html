@@ -1,0 +1,246 @@
+<!-- Macro de paginación que preserva todos los filtros -->
+{% macro render_pagination(pagination, search_query, endpoint_name, extra_params=None) %}
+{% if pagination and pagination.pages > 1 %}
+<div class="mt-2">
+    <div class="d-flex flex-column align-items-center">
+        <!-- Información de registros -->
+        <div class="text-muted">
+            Mostrando <strong>{{ ((pagination.page - 1) * pagination.per_page) + 1 }}</strong> -
+            <strong>{{ pagination.page * pagination.per_page if pagination.page * pagination.per_page <=
+                    pagination.total else pagination.total }}</strong>
+                    de <strong>{{ pagination.total }}</strong> registros
+        </div>
+
+        <!-- Controles de paginación -->
+        <div class="d-flex align-items-center justify-content-center bg-white p-1 rounded">
+            <!-- Paginación -->
+            <nav aria-label="Paginación" class="me-2">
+                <ul class="pagination mb-0">
+                    <!-- Botón Anterior -->
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        {% if pagination.has_prev %}
+                        <a class="page-link rounded-start px-3 py-1"
+                            href="{{ build_pagination_url(endpoint_name, pagination.prev_num, search_query, extra_params) }}"
+                            aria-label="Anterior">
+                            &laquo;
+                        </a>
+                        {% else %}
+                        <span class="page-link rounded-start px-3 py-1">&laquo;</span>
+                        {% endif %}
+                    </li>
+
+                    <!-- Números de página -->
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2)
+                    %}
+                    {% if page_num %}
+                    {% if page_num != pagination.page %}
+                    <li class="page-item">
+                        <a class="page-link px-3 py-1"
+                            href="{{ build_pagination_url(endpoint_name, page_num, search_query, extra_params) }}">
+                            {{ page_num }}
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item active">
+                        <span class="page-link px-3 py-1 bg-primary">{{ page_num }}</span>
+                    </li>
+                    {% endif %}
+                    {% else %}
+                    <li class="page-item disabled d-none d-sm-block">
+                        <span class="page-link px-2 py-1">...</span>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    <!-- Botón Siguiente -->
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        {% if pagination.has_next %}
+                        <a class="page-link rounded-end px-3 py-1"
+                            href="{{ build_pagination_url(endpoint_name, pagination.next_num, search_query, extra_params) }}"
+                            aria-label="Siguiente">
+                            &raquo;
+                        </a>
+                        {% else %}
+                        <span class="page-link rounded-end px-3 py-1">&raquo;</span>
+                        {% endif %}
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Selector "Ir a" -->
+            <form method="get" class="d-flex align-items-center bg-white p-2 rounded"
+                onsubmit="preserveAllFiltersInForm(event)">
+                {% if search_query %}
+                <input type="hidden" name="search" value="{{ search_query }}">
+                {% endif %}
+
+                {% if extra_params %}
+                {% for key, value in extra_params.items() %}
+                {% if value %}
+                <input type="hidden" name="{{ key }}" value="{{ value }}">
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+
+                <label for="page" class="form-label me-2 mb-0 fw-medium">Ir a:</label>
+                <input type="number" id="page" name="page" min="1" max="{{ pagination.pages }}"
+                    value="{{ pagination.page }}" class="form-control mx-1" style="width: 70px;">
+                <button type="submit" class="btn btn-primary ms-2 px-3">Ir</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro build_pagination_url(endpoint_name, page_num, search_query, extra_params=None) -%}
+{%- set url_params = [] -%}
+{%- if page_num != 1 -%}
+{%- set _ = url_params.append('page=' + page_num|string) -%}
+{%- endif -%}
+{%- if search_query -%}
+{%- set _ = url_params.append('search=' + search_query|urlencode) -%}
+{%- endif -%}
+{%- for aaaamm_value in request.args.getlist('aaaamm[]') -%}
+{%- set _ = url_params.append('aaaamm[]=' + aaaamm_value|urlencode) -%}
+{%- endfor -%}
+{%- for observacion_value in request.args.getlist('observacion[]') -%}
+{%- set _ = url_params.append('observacion[]=' + observacion_value|urlencode) -%}
+{%- endfor -%}
+{%- for impacto_value in request.args.getlist('impacto[]') -%}
+{%- set _ = url_params.append('impacto[]=' + impacto_value|urlencode) -%}
+{%- endfor -%}
+{%- for codigo_value in request.args.getlist('codigo[]') -%}
+{%- set _ = url_params.append('codigo[]=' + codigo_value|urlencode) -%}
+{%- endfor -%}
+{%- for sexo_value in request.args.getlist('sexo[]') -%}
+{%- set _ = url_params.append('sexo[]=' + sexo_value|urlencode) -%}
+{%- endfor -%}
+{%- for aaaa_value in request.args.getlist('aaaa[]') -%}
+{%- set _ = url_params.append('aaaa[]=' + aaaa_value|urlencode) -%}
+{%- endfor -%}
+{%- for anio_value in request.args.getlist('anio[]') -%}
+{%- set _ = url_params.append('anio[]=' + anio_value|urlencode) -%}
+{%- endfor -%}
+{%- for codtran_value in request.args.getlist('codtran[]') -%}
+{%- set _ = url_params.append('codtran[]=' + codtran_value|urlencode) -%}
+{%- endfor -%}
+
+{%- if extra_params -%}
+{%- for key, value in extra_params.items() -%}
+{%- if value and key != 'cod_provincia' -%}
+{%- set _ = url_params.append(key + '=' + value|string|urlencode) -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+
+{%- if extra_params and extra_params.cod_provincia -%}
+{{ url_for(endpoint_name, cod_provincia=extra_params.cod_provincia) }}{% if url_params %}?{{ url_params|join('&') }}{% endif %}
+{%- else -%}
+{{ url_for(endpoint_name) }}{% if url_params %}?{{ url_params|join('&') }}{% endif %}
+{%- endif -%}
+{%- endmacro %}
+
+<script>
+    function preserveAllFiltersInForm(event) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const form = event.target;
+
+        // Obtener filtros actuales
+        const aaaammFilters = urlParams.getAll('aaaamm[]');
+        const observacionFilters = urlParams.getAll('observacion[]');
+        const impactoFilters = urlParams.getAll('impacto[]');
+        const codigoFilters = urlParams.getAll('codigo[]');
+        const sexoFilters = urlParams.getAll('sexo[]');
+        const aaaaFilters = urlParams.getAll('aaaa[]');
+        const anioFilters = urlParams.getAll('anio[]');
+        const codtranFilters = urlParams.getAll('codtran[]');
+
+        // Limpiar inputs previos
+        form.querySelectorAll('input[name="aaaamm[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="observacion[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="impacto[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="codigo[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="sexo[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="aaaa[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="anio[]"]').forEach(input => input.remove());
+        form.querySelectorAll('input[name="codtran[]"]').forEach(input => input.remove());
+
+        // Agregar filtros AAAAMM
+        aaaammFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'aaaamm[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Agregar filtros OBSERVACION
+        observacionFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'observacion[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Agregar filtros IMPACTO
+        impactoFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'impacto[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Agregar filtros CODIGO
+        codigoFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'codigo[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Agregar filtros SEXO
+        sexoFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'sexo[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Agregar filtros AAAA
+        aaaaFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'aaaa[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Agregar filtros ANIO
+        anioFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'anio[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+
+        // Agregar filtros CODTRAN
+        codtranFilters.forEach(value => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'codtran[]';
+            hiddenInput.value = value;
+            form.appendChild(hiddenInput);
+        });
+    }
+
+    // Mantener función específica para compatibilidad
+    function preserveFiltersInForm(event) {
+        preserveAllFiltersInForm(event);
+    }
+</script>
